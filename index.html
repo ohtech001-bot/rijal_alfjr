@@ -98,6 +98,10 @@ button{cursor:pointer;border:0;background:none}
 
 /* search & filters */
 .search{position:relative;margin-bottom:10px}
+.bulk-ta{min-height:170px;font-size:15px;line-height:1.7;resize:vertical;white-space:pre;overflow-x:auto}
+.bk{border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:14px;font-weight:700;line-height:1.6}
+.bk ul{margin:6px 0 0;padding-inline-start:18px;font-weight:500;font-size:13px}
+.bk.ok{background:var(--green-bg,#e6f6ee);color:#0f6a3f}.bk.upd{background:#eaf1ff;color:#24489a}.bk.warn{background:#fff7e3;color:#7a5a12}.bk.bad{background:#fdecec;color:#a12a2a}
 .fill-bar{display:flex;align-items:center;gap:10px;background:#fff7e3;border:1.5px solid #f3d48f;border-radius:14px;padding:10px 12px;margin:0 0 10px}
 .fill-bar div{flex:1;font-size:13px;line-height:1.6;color:#6b4e0e}
 .fill-bar b{display:block;font-size:15px;color:#5a3d00}
@@ -526,6 +530,12 @@ function mutate(s, op){
     case 'mark':   s.att[op.id] = setBit(s.att[op.id], op.d, op.v); break;
     case 'start':  Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, fillDay: op.fillDay || 0, fillUntil: op.fillUntil || 0, att:{} }); break;
     case 'fillEnd': s.fillUntil = 0; break;
+    case 'bulk': {
+      const idx = new Map(s.contestants.map((c, i) => [c.id, i]));
+      for (const c of op.cs || []){ if (idx.has(c.id)) s.contestants[idx.get(c.id)] = Object.assign({}, c); else s.contestants.push(Object.assign({}, c)); }
+      for (const [id, days] of Object.entries(op.att || {})) for (const [d, v] of Object.entries(days)) s.att[id] = setBit(s.att[id], +d, !!v);
+      break;
+    }
     case 'end':    Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
     case 'days':   s.days = op.n; break;
     case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} }); break;
@@ -552,7 +562,12 @@ let flushing = false, flushSeq = 0, retryTimer = null, lastErr = null;
 async function flush(){
   if (flushing || !outbox.length || !token || !ACT) return;
   flushing = true;
-  const sid = ACT, batch = outbox.slice(0, 100);
+  const sid = ACT, batch = [];
+  for (let i = 0, size = 0; i < outbox.length && batch.length < 100; i++){
+    size += outbox[i].t === 'bulk' ? 60000 : 200;          // a bulk chunk (100 students) goes almost alone
+    if (batch.length && size > 150000) break;
+    batch.push(outbox[i]);
+  }
   try{
     const res = await api('/api/state', { method:'POST', body: JSON.stringify({ ops: batch }) });
     if (sid !== ACT){ flushing = false; return; }
@@ -1390,6 +1405,105 @@ async function deleteContestant(c){
 const manageLinks = `<div class="manage"><button type="button" data-a="edit">✏️ تعديل البيانات</button><span></span>
   <button type="button" data-a="del" class="danger">🗑️ حذف المتسابق</button></div>`;
 
+/* ================= Bulk add (paste a list or an Excel sheet) =================
+   One line per student: name [, age] [, day marks…]. Cells are separated by Tab (copied
+   from Excel) or by comma. Existing names only get their attendance updated. */
+const arDigits = s => String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
+const MARK_YES = /^(✓|✔|✅|☑|√|v|1|ح|حاضر|نعم|y|yes|\+|\*)$/i;
+const MARK_NO  = /^(x|×|✗|✘|❌|0|غ|غائب|لا|n|no|-|–)?$/i;
+// days that can be written now: open today, during the entry period, or while unlocked
+const dayWritable = d => started() && !S.ended && d >= 1 && d <= curDay() && (!isClosed(d) || fillOpen(d) || unlocked());
+
+function parseBulk(text){
+  const lines = text.split(/\r?\n/);
+  const split = l => (l.includes('\t') ? l.split('\t') : l.split(/\s*[,،;|]\s*/)).map(x => arDigits(x).trim());
+  const res = { add:[], upd:[], dup:0, errors:[], days:new Set(), ignored:new Set(), rows:0 };
+  let nameCol = 0, ageCol = ASK_AGE ? 1 : -1, dayCols = null;   // dayCols: [[colIndex, day]]
+  const seen = new Map(), exist = new Map(S.contestants.map(c => [norm(c.name), c]));
+  lines.forEach((line, li) => {
+    if (!line.trim()) return;
+    const cells = split(line);
+    // header row (الاسم | العمر | 1 | 2 …): read the column layout from it
+    if (!dayCols && /اسم|name|طالب|متسابق/i.test(cells[0]) && li === lines.findIndex(l => l.trim())){
+      ageCol = cells.findIndex(x => /عمر|age/i.test(x));
+      dayCols = cells.map((x, i) => [i, /^\d{1,3}$/.test(x) ? +x : 0]).filter(([i, d]) => d > 0 && i !== ageCol);
+      return;
+    }
+    res.rows++;
+    const n = li + 1, name = (cells[nameCol] || '').replace(/\s+/g, ' ').trim();
+    if (name.split(' ').length < 3) return res.errors.push(`سطر ${n}: «${name || 'فارغ'}» ليس اسماً ثلاثياً`);
+    let age = null;
+    if (ASK_AGE){
+      age = parseInt(cells[ageCol], 10);
+      if (!(age >= 2 && age <= 99)) return res.errors.push(`سطر ${n}: عمر «${cells[ageCol] || 'فارغ'}» غير صحيح (${name})`);
+    }
+    const cols = dayCols || cells.map((x, i) => [i, i - (ASK_AGE ? 1 : 0)]).filter(([i, d]) => d >= 1 && i !== ageCol && i !== nameCol);
+    const att = {};
+    for (const [i, d] of cols){
+      const v = cells[i] || '';
+      if (d > totalDays()) continue;
+      if (!MARK_YES.test(v) && !MARK_NO.test(v)) return res.errors.push(`سطر ${n}: قيمة «${v}» غير مفهومة في يوم ${d} (${name})`);
+      if (!dayWritable(d)){ if (MARK_YES.test(v)) res.ignored.add(d); continue; }
+      att[d] = MARK_YES.test(v) ? 1 : 0; res.days.add(d);
+    }
+    const key = norm(name);
+    if (seen.has(key)){ res.dup++; return; }
+    seen.set(key, 1);
+    const ex = exist.get(key);
+    if (ex) res.upd.push({ id: ex.id, att });
+    else res.add.push({ c:{ id: uid(), name, age, createdAt: Date.now() + res.add.length }, att });
+  });
+  return res;
+}
+const rangeTxt = set => { const a = [...set].sort((x,y) => x-y); return !a.length ? '' : a.length > 2 && a[a.length-1] - a[0] === a.length - 1 ? `${a[0]}–${a[a.length-1]}` : a.join('، '); };
+
+function bulkForm(){
+  const example = ASK_AGE ? 'محمد أحمد علي	12	✓	✓	x\nيوسف خالد حسن	10	✓		✓' : 'محمد أحمد علي	✓	✓	x\nيوسف خالد حسن	✓		✓';
+  const m = openModal(`
+    <h3>إضافة جماعية</h3>
+    <p class="msub">انسخ الأسماء من Excel أو Word أو واتساب والصقها هنا — كل طالب في سطر</p>
+    <div class="field"><textarea class="input bulk-ta" id="bkText" rows="8" dir="auto" placeholder="${esc(example)}"></textarea>
+      <small class="hint">الترتيب: الاسم الثلاثي${ASK_AGE ? ' ثم العمر' : ''} ثم أيام الحضور (اختياري): ✓ أو 1 = حاضر، x أو فارغ = غائب.
+      يمكن أن يكون أول سطر عناوين: الاسم${ASK_AGE ? ' | العمر' : ''} | 1 | 2 | 3…</small></div>
+    <div id="bkPrev"></div>
+    <div class="actions two"><button class="btn btn-primary btn-xl" data-b="go" disabled>إضافة</button>
+      <button class="btn btn-ghost btn-xl" data-b="x">إلغاء</button></div>`, { wide:true });
+  const ta = m.querySelector('#bkText'), prev = m.querySelector('#bkPrev'), go = m.querySelector('[data-b="go"]');
+  let R = null;
+  const update = () => {
+    R = ta.value.trim() ? parseBulk(ta.value) : null;
+    if (!R){ prev.innerHTML = ''; go.disabled = true; go.textContent = 'إضافة'; return; }
+    const lines = [];
+    if (R.add.length) lines.push(`<div class="bk ok">✅ ${R.add.length} طالباً جديداً${R.days.size ? ` مع حضور الأيام ${rangeTxt(R.days)}` : ''}</div>`);
+    if (R.upd.length) lines.push(`<div class="bk upd">🔄 ${R.upd.length} موجودون مسبقاً${R.days.size ? ' — يُحدَّث حضورهم فقط' : ' — لن يتكرروا'}</div>`);
+    if (R.dup) lines.push(`<div class="bk warn">⚠️ ${R.dup} اسماً مكرراً في النص — يُضاف مرة واحدة</div>`);
+    if (R.ignored.size) lines.push(`<div class="bk warn">🔒 أيام ${rangeTxt(R.ignored)} ${!started() ? 'لم تبدأ المسابقة بعد — ابدأها أولاً لإدخال الحضور' : 'مقفلة أو لم تأتِ بعد — لن يُحفظ حضورها'}</div>`);
+    if (R.errors.length) lines.push(`<div class="bk bad">❌ ${R.errors.length} سطراً فيه خطأ ولن يُضاف:<ul>${R.errors.slice(0,8).map(e => `<li>${esc(e)}</li>`).join('')}${R.errors.length > 8 ? `<li>و${R.errors.length - 8} أخرى…</li>` : ''}</ul></div>`);
+    prev.innerHTML = lines.join('');
+    const n = R.add.length + (R.days.size ? R.upd.length : 0);
+    go.disabled = !n;
+    go.textContent = R.add.length ? `إضافة ${R.add.length} طالباً` : n ? `تحديث ${n}` : 'إضافة';
+  };
+  let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 250); });
+  setTimeout(() => ta.focus(), 80);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    if (b.dataset.b === 'x') return closeModal();
+    if (!R || go.disabled) return;
+    const rows = R.add.concat(R.days.size ? R.upd : []);
+    // chunks of 100 students: small requests, each saved atomically on the server
+    for (let i = 0; i < rows.length; i += 100){
+      const part = rows.slice(i, i + 100), att = {};
+      part.forEach(r => { if (Object.keys(r.att).length) att[r.c ? r.c.id : r.id] = r.att; });
+      const op = { t:'bulk', cs: part.filter(r => r.c).map(r => r.c), att, ts: Date.now() };
+      if (unlocked()) op.u = UNLOCK.token;
+      commit(op);
+    }
+    closeModal(); render();
+    toast(R.add.length ? `تمت إضافة ${R.add.length} طالباً ✓` : `تم تحديث حضور ${R.upd.length} طالباً ✓`, 'ok');
+  });
+}
+
 /* ================= Menu ================= */
 $('#menuBtn').onclick = () => {
   const items = [];
@@ -1398,6 +1512,7 @@ $('#menuBtn').onclick = () => {
   if (started()) items.push(['new','♻️','إعادة المسابقة (الأسماء تبقى)','danger']);
   items.push(['days','📅',`عدد أيام المسابقة: ${totalDays()} يوماً`,'']);
   items.push(['add','➕','إضافة متسابق','']);
+  items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
@@ -1415,6 +1530,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'end') endCompetition();
     else if (a === 'new') newCompetition();
     else if (a === 'add'){ closeModal(); contestantForm(); }
+    else if (a === 'bulk'){ closeModal(); bulkForm(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'export') exportData();

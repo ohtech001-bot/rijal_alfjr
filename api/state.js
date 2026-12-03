@@ -93,6 +93,23 @@ function plan(op, ctx) {
       return { cmds: [['DEL', '#3'], ['HSET', '#2', 'startDate', op.date, 'ended', '0', 'endDay', '', 'endedAt', '', 'fillDay', back, 'fillUntil', fillUntil]],
         log: { t: 'full' }, meta: { startDate: op.date, ended: '0', fillDay: String(back), fillUntil: String(fillUntil) } };
     }
+    case 'bulk': {   // many contestants (+ their attendance) at once — pasted from a paper/Excel sheet
+      if (!Array.isArray(op.cs) || op.cs.length > 500) return null;
+      const cs = op.cs.map(cleanC).filter(Boolean);
+      const cmds = [];
+      if (cs.length) cmds.push(['HSET', '#1', ...cs.flatMap((c) => [c.id, JSON.stringify(c)])]);
+      const att = {};
+      for (const [id, days] of Object.entries(op.att && typeof op.att === 'object' ? op.att : {})) {
+        if (!isId(id) || !days || typeof days !== 'object') continue;
+        for (const [k, v] of Object.entries(days)) {
+          const d = parseInt(k, 10);
+          if (!isDay(d) || !ctx.dayOk(d)) continue;          // locked days are dropped (counted as locked)
+          cmds.push(['BIT', '#3', id, d, v ? '1' : '0']);
+          (att[id] ||= {})[d] = v ? 1 : 0;
+        }
+      }
+      return cmds.length ? { cmds, log: { t: 'bulk', cs, att } } : null;
+    }
     case 'fillEnd':   // the school finished entering the paper days → lock them now
       return { cmds: [['HSET', '#2', 'fillUntil', '0']], log: { t: 'fillEnd' } };
     case 'end':
@@ -194,7 +211,11 @@ export async function POST(req) {
     let skipped = 0, locked = 0;
     for (const op of ops) {
       if (op && op.t === 'mark' && isDay(op.d) && !markAllowed(op, meta, now, who.sid, tz)) { locked++; continue; }
-      const p = plan(op, { now, tz });
+      // bulk: each day is checked like a single mark (same tap time / unlock for the whole paste)
+      const cache = {};
+      const dayOk = (d) => (cache[d] ??= markAllowed({ d, ts: op.ts, u: op.u }, meta, now, who.sid, tz));
+      const p = plan(op, { now, tz, dayOk });
+      if (op && op.t === 'bulk') for (const days of Object.values(op.att || {})) for (const k of Object.keys(days || {})) if (!dayOk(parseInt(k, 10))) locked++;
       if (!p) { skipped++; continue; }
       planned.push(p);
       // keep the dates in step with lifecycle changes inside this same batch

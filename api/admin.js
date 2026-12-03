@@ -8,7 +8,7 @@ const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 12
 const isTz = (tz) => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return true; } catch { return false; } };
 const clean = (s, max = 80) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const pub = (r, count) => ({ id: r.id, name: r.name, country: r.country, tz: r.tz, email: r.email,
-  disabled: !!r.disabled, createdAt: r.createdAt, contestants: count ?? 0 });
+  askAge: r.askAge !== false, disabled: !!r.disabled, createdAt: r.createdAt, contestants: count ?? 0 });
 
 async function allSchools() {
   const [flat] = await pipeline([['HGETALL', SCHOOLS]]);
@@ -60,7 +60,7 @@ async function create(b) {
   if (taken) return json({ error: 'email_taken' }, 409);
   const id = randomBytes(6).toString('hex');
   const rec = { id, ...v, pw: hashPw(String(b.password).trim()), ed: hashPw(String(b.editPassword).trim()),
-    rev: 1, disabled: false, createdAt: Date.now() };
+    askAge: b.askAge !== false, rev: 1, disabled: false, createdAt: Date.now() };
   await pipeline([['HSET', SCHOOLS, id, JSON.stringify(rec)], ['HSET', EMAILS, v.email, id]]);
   return json({ ok: true, school: pub(rec, 0) });
 }

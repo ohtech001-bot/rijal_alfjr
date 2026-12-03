@@ -9,7 +9,7 @@ export async function GET(req) {
   if (s.role === 'admin') return json({ token, exp: s.exp, profile: { role: 'admin' } });
   const rec = await getSchool(s.sid);
   if (!rec || rec.disabled || Number(rec.rev || 0) !== s.rev) return json({ error: 'no_session' }, 401);
-  return json({ token, exp: s.exp, profile: { role: 'school', sid: rec.id, name: rec.name, country: rec.country } });
+  return json({ token, exp: s.exp, profile: { role: 'school', sid: rec.id, name: rec.name, country: rec.country, askAge: rec.askAge !== false } });
 }
 
 // Logout: clear the cookie.

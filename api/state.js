@@ -22,8 +22,10 @@ const META_FIELDS = ['startDate', 'ended', 'endDay', 'endedAt'];
 function cleanC(c) {
   if (!c || !isId(c.id)) return null;
   const name = String(c.name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-  const age = parseInt(c.age, 10);
-  if (!name || !(age >= 1 && age <= 99)) return null;
+  // age is optional: some schools register the name only
+  const hasAge = c.age !== undefined && c.age !== null && c.age !== '';
+  const age = hasAge ? parseInt(c.age, 10) : null;
+  if (!name || (hasAge && !(age >= 1 && age <= 99))) return null;
   return { id: c.id, name, age, createdAt: Number(c.createdAt) || Date.now() };
 }
 const parseHash = (flat) => {

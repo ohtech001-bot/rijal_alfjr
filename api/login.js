@@ -28,7 +28,7 @@ export async function POST(req) {
     if (!rec || !checkPw(code, rec.pw)) { await addFail(email); await slow(); return json({ error: 'invalid' }, 401); }
     if (rec.disabled) return json({ error: 'disabled' }, 403);
     const { token, exp } = makeToken('school', rec.id, rec.rev || 0);
-    return json({ token, exp, profile: { role: 'school', sid: rec.id, name: rec.name, country: rec.country } },
+    return json({ token, exp, profile: { role: 'school', sid: rec.id, name: rec.name, country: rec.country, askAge: rec.askAge !== false } },
       200, { 'set-cookie': sessionCookie(token, exp) });
   } catch (e) {
     console.error(e);

@@ -100,6 +100,10 @@ button{cursor:pointer;border:0;background:none}
 .search{position:relative;margin-bottom:10px}
 .search .input{padding-right:46px;background:var(--surface);height:50px}
 .search svg{position:absolute;right:14px;top:14px;color:var(--muted)}
+.search .input{padding-left:46px}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.search .clr{position:absolute;left:8px;top:8px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--muted);font-size:16px;font-weight:900;line-height:1}
+.search .clr:active{transform:scale(.92)}
 /* category filter: always fully visible and pinned under the header while scrolling */
 .chips{position:sticky;top:var(--hdr-h,0px);z-index:15;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
   margin:0 -16px 12px;padding:10px 16px;background:linear-gradient(var(--bg) 82%,rgba(243,245,250,0))}
@@ -124,13 +128,14 @@ button{cursor:pointer;border:0;background:none}
 .cat-mid .cat-head{background:linear-gradient(135deg,#9d76fb,#6f42e0)}
 .cat-sec .cat-head{background:linear-gradient(135deg,#f59a45,#d96a10)}
 .cat-adv .cat-head{background:linear-gradient(135deg,#2bb3a0,#0c7d6e)}
+.cat-one .cat-head{background:linear-gradient(135deg,#1f7a5a,#0b4a35)}
 
 .list{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:right;width:100%;border:1.5px solid transparent;transition:transform .1s,border-color .2s}
 .row:active{transform:scale(.985)}
 .row.present{border-color:#bfe9d6;background:linear-gradient(90deg,#fff 60%,var(--green-bg))}
 .avatar{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:19px}
-.av-kg{background:var(--kg-bg);color:var(--kg)} .av-pri{background:var(--pri-bg);color:var(--pri)} .av-mid{background:var(--mid-bg);color:var(--mid)} .av-sec{background:var(--sec-bg);color:var(--sec)} .av-adv{background:var(--adv-bg);color:var(--adv)}
+.av-kg{background:var(--kg-bg);color:var(--kg)} .av-pri{background:var(--pri-bg);color:var(--pri)} .av-mid{background:var(--mid-bg);color:var(--mid)} .av-sec{background:var(--sec-bg);color:var(--sec)} .av-adv{background:var(--adv-bg);color:var(--adv)} .av-one{background:var(--adv-bg);color:var(--adv)}
 .row .info{flex:1;min-width:0}
 .row .name{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
@@ -276,6 +281,11 @@ button{touch-action:manipulation}
 .ad-stat small{color:var(--muted);font-weight:700}
 .ad-tools{display:flex;gap:10px;align-items:center;margin-bottom:14px}
 .ad-tools .btn{white-space:nowrap;padding:12px 16px}
+.ad-h{flex:1;margin:0;font-size:22px;font-weight:900;display:flex;align-items:center;gap:8px}
+.ad-h .n{font-size:14px;background:var(--surface-2);color:var(--muted);border-radius:99px;padding:2px 10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface-2);padding:5px;border-radius:14px}
+.seg button{padding:11px 8px;border-radius:10px;font-weight:800;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink,#0b2a20);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .ad-list{display:flex;flex-direction:column;gap:10px}
 .ad-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(8,57,42,.05)}
 .ad-card.off{opacity:.6}
@@ -430,11 +440,22 @@ const CATS = {
   pri: { key:'pri', label:'ابتدائي', emoji:'📘' },
   mid: { key:'mid', label:'إعدادي',  emoji:'🎓' },
   sec: { key:'sec', label:'ثانوية',  emoji:'🏫' },
-  adv: { key:'adv', label:'فوق ثانوي', emoji:'⭐' }
+  adv: { key:'adv', label:'فوق ثانوي', emoji:'⭐' },
+  one: { key:'one', label:'المتسابقون', emoji:'👥' }   // schools that register the name only
 };
-const CAT_ORDER = ['kg','pri','mid','sec','adv'];
+const AGE_CATS = ['kg','pri','mid','sec','adv'];
+let CAT_ORDER = AGE_CATS;
+// each school chooses: name + age (age categories) or name only (one list, no categories)
+let ASK_AGE = true;
+function setAgeMode(on){
+  ASK_AGE = on !== false; CAT_ORDER = ASK_AGE ? AGE_CATS : ['one'];
+  if (!ASK_AGE){ UI.filter = UI.rfilter = UI.tfilter = 'all'; }
+  REV++;
+}
 // أقل من 7 بستان · 7–12 ابتدائي · 13–15 إعدادي · 16–18 ثانوية · أكثر من 18 فوق ثانوي
-const catOf = age => age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
+const catOf = age => !ASK_AGE ? 'one' : age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
+// "ابتدائي · 9 سنة · " — empty for name-only schools
+const catLine = c => ASK_AGE ? `${CATS[catOf(c.age)].label} · ${c.age} سنة · ` : '';
 
 /* ================= Session & per-school storage =================
    BASE   = the school's data as last confirmed by the server (kept on the phone, works offline)
@@ -774,7 +795,7 @@ function showApp(){
 // a school account goes straight to its school; the admin opens the schools panel
 function enterAfterLogin(){
   if (isAdmin()){ ACT = null; showAdmin(); return; }
-  ACT = profile.sid; ACT_NAME = profile.name; loadSchool(); showApp(); flush(); pull();
+  ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge); loadSchool(); showApp(); flush(); pull();
 }
 function setSession(r){
   token = r.token; profile = r.profile;
@@ -843,6 +864,7 @@ function bindMore(rerender){
 /* ================= Shared bits ================= */
 const searchSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
 function chipsHtml(active, attr, extra = ''){
+  if (!ASK_AGE) return extra ? `<div class="chips">${extra}</div>` : '';
   const counts = { all:S.contestants.length }; CAT_ORDER.forEach(k => counts[k] = 0);
   S.contestants.forEach(c => counts[catOf(c.age)]++);
   const items = [['all','الكل']].concat(CAT_ORDER.map(k => [k, CATS[k].label]));
@@ -855,9 +877,13 @@ function filterList(q, cat){
     (cat === 'all' || catOf(c.age) === cat) &&
     (!nq || nn.get(c.id).includes(nq)));
 }
+// search box with an ✕ button that clears the text
+const searchBox = (id, val) => `<div class="search">${searchSvg}<input class="input" id="${id}" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(val)}" autocomplete="off">${val ? `<button type="button" class="clr" data-clr="${id}" aria-label="مسح البحث">✕</button>` : ''}</div>`;
 // keep focus/caret in search when re-rendering
 function bindSearch(id, key, rerender){
   const inp = document.getElementById(id); if (!inp) return;
+  const clr = view.querySelector(`[data-clr="${id}"]`);
+  if (clr) clr.onclick = () => { UI[key] = ''; UI.limit = PAGE; rerender(); const again = document.getElementById(id); if (again) again.focus(); };
   inp.addEventListener('input', () => {
     UI[key] = inp.value; UI.limit = PAGE;
     const pos = inp.selectionStart;
@@ -899,7 +925,7 @@ function renderAttendance(){
     view.innerHTML = html; bindAttendance(); return;
   }
 
-  html += `<div class="search">${searchSvg}<input class="input" id="attQ" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(UI.q)}"></div>`;
+  html += `${searchBox('attQ', UI.q)}`;
   const ps = started() ? presentSet(UI.day) : new Set();
   const closed = started() && isClosed(UI.day);
   // "not attended" filter: view-only, hides names already marked present for the selected day
@@ -943,7 +969,7 @@ function renderAttendance(){
       }
       html += `<button class="row ${p?'present':''}" data-id="${c.id}">
         <span class="avatar av-${k}">${esc(initial(c.name))}</span>
-        <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${c.age} سنة</div></span>${badge}</button>`;
+        <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${ASK_AGE ? c.age + ' سنة' : ''}</div></span>${badge}</button>`;
     });
     html += `</div></section>`;
   });
@@ -981,7 +1007,7 @@ function markDialog(id){
   });
   if (!started()){
     const m0 = openModal(`<div class="big-avatar av-${k}">${esc(initial(c.name))}</div><h3>${esc(c.name)}</h3>
-      <p class="msub">${CATS[k].label} · ${c.age} سنة<br>يجب بدء المسابقة أولاً قبل تسجيل الحضور.</p>
+      <p class="msub">${catLine(c)}<br>يجب بدء المسابقة أولاً قبل تسجيل الحضور.</p>
       <div class="actions"><button class="btn btn-ghost btn-xl" data-x>حسناً</button></div>${manageLinks}`);
     m0.querySelector('[data-x]').onclick = closeModal; manage(m0);
     return;
@@ -990,7 +1016,7 @@ function markDialog(id){
   // fast dialog: opens instantly, big "حضور" button, closes the moment it is tapped
   const m = openModal(`
     <h3 class="q-name">${esc(c.name)}</h3>
-    <p class="msub q-sub">${CATS[k].label} · ${c.age} سنة · <b>يوم ${d}</b></p>
+    <p class="msub q-sub">${catLine(c)}<b>يوم ${d}</b></p>
     ${p ? `<div class="badge b-present" style="display:flex;justify-content:center;padding:10px">✓ مسجّل حضوره لهذا اليوم</div>
       <div class="actions q-actions"><button class="btn btn-ghost btn-xl" data-a="close">إغلاق</button>
       <button class="btn btn-ghost btn-xl" data-a="undo" style="color:var(--red)">تراجع</button></div>`
@@ -1023,10 +1049,10 @@ function contestantForm(existing){
   const c = existing || { name:'', age:'' };
   const m = openModal(`
     <h3>${existing ? 'تعديل بيانات متسابق' : 'إضافة متسابق جديد'}</h3>
-    <p class="msub">الفئة تُحدَّد تلقائياً حسب العمر</p>
+    ${ASK_AGE ? '<p class="msub">الفئة تُحدَّد تلقائياً حسب العمر</p>' : ''}
     <form id="cForm" novalidate>
       <div class="field"><label>الاسم الثلاثي</label><input class="input" id="fName" value="${esc(c.name)}" placeholder="مثال: محمد أحمد علي" autocomplete="off"></div>
-      <div class="field"><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="99" value="${esc(c.age)}" placeholder="بالسنوات">
+      <div class="field" ${ASK_AGE ? '' : 'hidden'}><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="99" value="${esc(c.age)}" placeholder="بالسنوات">
         <div class="cat-preview" id="fCat"></div></div>
       <div class="err" id="fErr"></div>
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${existing?'حفظ':'إضافة'}</button>
@@ -1043,11 +1069,12 @@ function contestantForm(existing){
     const name = m.querySelector('#fName').value.replace(/\s+/g,' ').trim();
     const a = parseInt(age.value,10);
     if (name.split(' ').length < 3) return err.textContent = 'الرجاء إدخال الاسم الثلاثي كاملاً';
-    if (!(a >= 2 && a <= 99)) return err.textContent = 'العمر يجب أن يكون بين 2 و 99';
+    if (ASK_AGE && !(a >= 2 && a <= 99)) return err.textContent = 'العمر يجب أن يكون بين 2 و 99';
     const dup = S.contestants.find(x => norm(x.name) === norm(name) && (!existing || x.id !== existing.id));
     if (dup) return err.textContent = 'هذا الاسم مسجّل مسبقاً';
-    if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:a }) }); toast('تم حفظ التعديلات','ok'); }
-    else { commit({ t:'upsert', c:{ id:uid(), name, age:a, createdAt:Date.now() } }); toast(`تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}`,'ok'); }
+    const ageVal = ASK_AGE ? a : (existing ? existing.age : null);
+    if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:ageVal }) }); toast('تم حفظ التعديلات','ok'); }
+    else { commit({ t:'upsert', c:{ id:uid(), name, age:ageVal, createdAt:Date.now() } }); toast(ASK_AGE ? `تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}` : `تمت إضافة ${name.split(' ')[0]}`,'ok'); }
     closeModal(); render();
   });
 }
@@ -1140,7 +1167,7 @@ function renderRanking(){
   // podium: always visible, live top 3 (only contestants with at least one day)
   const top = rows.filter(r => r.n > 0).slice(0,3);
   const order = [top[1], top[0], top[2]];
-  const scope = UI.rfilter === 'all' ? 'جميع الفئات' : 'فئة ' + CATS[UI.rfilter].label;
+  const scope = !ASK_AGE ? 'جميع المتسابقين' : UI.rfilter === 'all' ? 'جميع الفئات' : 'فئة ' + CATS[UI.rfilter].label;
   let conf = '';
   if (S.ended){
     const colors = ['#f4b73f','#ffffff','#3ccf91','#ec6aa0','#3a86ff','#ffd877'];
@@ -1160,14 +1187,14 @@ function renderRanking(){
         <div class="pd">${r.n} يوم حضور</div>
         <div class="block">${r.rank}</div></div>`;
     }).join('')}</div></div>`;
-  html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th><th>العمر</th><th>الفئة</th></tr></thead><tbody>`;
+  html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th>${ASK_AGE ? '<th>العمر</th><th>الفئة</th>' : ''}</tr></thead><tbody>`;
   rows.slice(0, UI.limit).forEach(r => {
     const k = catOf(r.c.age), rc = r.rank<=3 ? 'r'+r.rank : '';
     html += `<tr class="${r.rank===1 && r.n>0?'top1':''}"><td><span class="rank ${r.n>0?rc:''}">${r.rank}</span></td>
       <td><div class="nm">${esc(r.c.name)}</div><div class="cnt"><span class="days-pill">${r.n}</span> يوم حضور</div></td>
-      <td>${r.c.age}</td><td><span class="badge b-${k}">${CATS[k].label}</span></td></tr>`;
+      ${ASK_AGE ? `<td>${r.c.age}</td><td><span class="badge b-${k}">${CATS[k].label}</span></td>` : ''}</tr>`;
   });
-  if (!rows.length) html += `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون في هذه الفئة</td></tr>`;
+  if (!rows.length) html += `<tr><td colspan="${ASK_AGE ? 4 : 2}" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون في هذه الفئة</td></tr>`;
   html += `</tbody></table></div>` + moreBtn(Math.min(UI.limit, rows.length), rows.length);
   if (!started()) html += `<p style="text-align:center;color:var(--muted);margin-top:14px">ستظهر المراتب بعد بدء المسابقة وتسجيل الحضور.</p>`;
   view.innerHTML = html;
@@ -1181,14 +1208,14 @@ function renderTracking(){
   if (!S.contestants.length){
     view.innerHTML = html + `<div class="empty"><div class="big">📋</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; return;
   }
-  html += `<div class="search">${searchSvg}<input class="input" id="trQ" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(UI.tq)}"></div>`;
+  html += `${searchBox('trQ', UI.tq)}`;
   html += chipsHtml(UI.tfilter, 'data-tf');
   const list = filterList(UI.tq, UI.tfilter);
   html += `<div class="list">`;
   list.slice(0, UI.limit).forEach(c => {
     const k = catOf(c.age), p = presentCount(c.id), a = absentCount(c.id);
     html += `<button class="row" data-id="${c.id}"><span class="avatar av-${k}">${esc(initial(c.name))}</span>
-      <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${CATS[k].label} · ${c.age} سنة</div></span>
+      <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${catLine(c).slice(0, -3)}</div></span>
       ${started()?`<span class="badge b-present">${p} ✓</span><span class="badge b-absent">${a} ✗</span>`:''}</button>`;
   });
   if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
@@ -1219,7 +1246,7 @@ function trackDialog(id){
     <div class="big-avatar av-${k}">${esc(initial(c.name))}</div>
     <h3>${esc(c.name)}</h3>
     <div class="kv" style="justify-content:center">
-      <span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>    </div>
+      ${ASK_AGE ? `<span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>` : ''}    </div>
     ${started() ? `
     <div class="stats3">
       <div class="stat-box sb-g"><b>${p}</b><small>أيام الحضور</small></div>
@@ -1334,7 +1361,7 @@ function loadScript(src){
 let pdfBusy = false;
 // big schools: choose one category (a PDF of thousands of rows is slow on a phone)
 function pdfChoose(){
-  if (S.contestants.length <= 250) return exportPdf('all');
+  if (!ASK_AGE || S.contestants.length <= 250) return exportPdf('all');
   const n = {}; CAT_ORDER.forEach(k => n[k] = 0); S.contestants.forEach(c => n[catOf(c.age)]++);
   const m = openModal(`<h3>جدول الحضور PDF</h3><p class="msub">اختر الفئة — كل 22 متسابقاً في صفحة</p>
     ${CAT_ORDER.filter(k => n[k]).map(k => `<button class="menu-item" data-k="${k}"><span class="mi">${CATS[k].emoji}</span>${CATS[k].label} — ${n[k]} متسابق</button>`).join('')}
@@ -1381,8 +1408,8 @@ async function exportPdf(only){
       pages.push(chunk);
     }
     const rowHtml = l => l.k
-      ? `<tr class="ch"><td colspan="${totalDays() + 4}">${CATS[l.k].emoji} ${CATS[l.k].label} — ${l.count} متسابق</td></tr>`
-      : `<tr><td>${l.n}</td><td class="n">${esc(l.c.name)}</td><td>${l.c.age}</td>${days.map(d => `<td>${cell(l.c.id, d)}</td>`).join('')}<td class="t">${presentCount(l.c.id)}</td></tr>`;
+      ? `<tr class="ch"><td colspan="${totalDays() + (ASK_AGE ? 4 : 3)}">${CATS[l.k].emoji} ${CATS[l.k].label} — ${l.count} متسابق</td></tr>`
+      : `<tr><td>${l.n}</td><td class="n">${esc(l.c.name)}</td>${ASK_AGE ? `<td>${l.c.age}</td>` : ''}${days.map(d => `<td>${cell(l.c.id, d)}</td>`).join('')}<td class="t">${presentCount(l.c.id)}</td></tr>`;
 
     box.style.cssText = 'position:fixed;left:-20000px;top:0;direction:rtl';
     box.innerHTML = `<style>
@@ -1407,8 +1434,8 @@ async function exportPdf(only){
           <div class="cat">${only === 'all' ? S.contestants.length + ' متسابق' : CATS[only].label}</div>
         </div>
         <table>
-          <colgroup><col style="width:26px"><col style="width:150px"><col style="width:34px">${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup>
-          <thead><tr><th>#</th><th>الاسم</th><th>العمر</th>${days.map(d => `<th>${d}</th>`).join('')}<th>المجموع</th></tr></thead>
+          <colgroup><col style="width:26px"><col style="width:${ASK_AGE ? 150 : 184}px">${ASK_AGE ? '<col style="width:34px">' : ''}${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup>
+          <thead><tr><th>#</th><th>الاسم</th>${ASK_AGE ? '<th>العمر</th>' : ''}${days.map(d => `<th>${d}</th>`).join('')}<th>المجموع</th></tr></thead>
           <tbody>${p.map(rowHtml).join('')}</tbody>
         </table>
         <div class="ft"><span><b class="v">✓</b> حضر &nbsp; <b class="x">✗</b> غاب &nbsp; فارغ: يوم لم يأتِ بعد</span><span>صفحة ${pi + 1} من ${pages.length} · ${todayStr()}</span></div>
@@ -1517,90 +1544,66 @@ async function loadSchools(){
   if (!$('#admin').classList.contains('hidden')) renderAdmin();
 }
 function renderAdmin(){
-  const list = AD.schools.filter(s => !AD.q || norm(s.name + ' ' + s.country + ' ' + s.email).includes(norm(AD.q)));
-  const total = AD.schools.reduce((n, s) => n + s.contestants, 0);
-  const active = AD.schools.filter(s => !s.disabled).length;
-  let html = `
-    <div class="ad-stats">
-      <div class="ad-stat"><b>${AD.schools.length}</b><small>مدرسة</small></div>
-      <div class="ad-stat"><b>${active}</b><small>نشطة</small></div>
-      <div class="ad-stat"><b>${total.toLocaleString('ar')}</b><small>متسابق</small></div>
-    </div>
-    <div class="ad-tools">
-      <div class="search" style="flex:1;margin:0">${searchSvg}<input class="input" id="adQ" type="search" placeholder="ابحث عن مدرسة أو دولة..." value="${esc(AD.q)}"></div>
-      <button class="btn btn-gold" id="adNew">＋ مدرسة جديدة</button>
-    </div>`;
+  let html = `<div class="ad-tools"><h2 class="ad-h">المدارس <span class="n">${AD.schools.length}</span></h2>
+      <button class="btn btn-gold" id="adNew">＋ إضافة مدرسة</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
-  else if (!AD.schools.length) html += `<div class="empty"><div class="big">🏫</div><b>لا توجد مدارس بعد</b>اضغط «مدرسة جديدة» لإضافة أول مدرسة وإعطائها بيانات الدخول</div>`;
-  else {
-    html += `<div class="ad-list">` + list.map(s => `
+  else if (!AD.schools.length) html += `<div class="empty"><div class="big">🏫</div><b>لا توجد مدارس بعد</b>اضغط «إضافة مدرسة» وأعطها بيانات الدخول</div>`;
+  else html += `<div class="ad-list">` + AD.schools.map(s => `
       <div class="ad-card ${s.disabled ? 'off' : ''}">
         <div class="ad-main">
-          <div class="ad-name">${esc(s.name)} ${s.disabled ? '<span class="badge b-absent">موقوفة</span>' : ''}</div>
-          <div class="ad-meta">${s.country ? '🌍 ' + esc(s.country) + ' · ' : ''}👥 ${s.contestants.toLocaleString('ar')} متسابق</div>
+          <div class="ad-name">${esc(s.name)}</div>
+          <div class="ad-meta">${s.country ? '🌍 ' + esc(s.country) + ' · ' : ''}👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
           <div class="ad-mail" dir="ltr">${esc(s.email)}</div>
         </div>
-        <div class="ad-actions">
-          <button class="btn btn-primary" data-open="${s.id}">فتح</button>
-          <button class="btn btn-ghost" data-edit="${s.id}">إدارة</button>
-        </div>
       </div>`).join('') + `</div>`;
-    if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
-  }
   $('#adView').innerHTML = html;
-  const q = $('#adQ');
-  if (q) q.addEventListener('input', () => { AD.q = q.value; const p = q.selectionStart; renderAdmin(); const n = $('#adQ'); n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} });
   $('#adNew').onclick = () => schoolForm();
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
-  $('#adView').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSchool(AD.schools.find(s => s.id === b.dataset.open)));
-  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(AD.schools.find(s => s.id === b.dataset.edit)));
 }
-function schoolForm(ex){
-  const s = ex || { name:'', country:'', email:'', tz:'Asia/Jerusalem' };
+function schoolForm(){
   const pwField = (id, label, hint) => `
     <div class="field"><label>${label}</label>
-      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${ex ? 'اتركه فارغاً لعدم التغيير' : '6 أحرف على الأقل'}" value="${ex ? '' : genPw()}">
+      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="6 أحرف على الأقل" value="${genPw()}">
         <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
       ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
   const m = openModal(`
-    <h3>${ex ? 'إدارة المدرسة' : 'مدرسة جديدة'}</h3>
-    <p class="msub">${ex ? esc(ex.name) : 'أعطِ المدرسة بيانات الدخول الخاصة بها'}</p>
+    <h3>مدرسة جديدة</h3>
+    <p class="msub">أعطِ المدرسة بيانات الدخول الخاصة بها</p>
     <form id="sForm" novalidate autocomplete="off">
-      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" value="${esc(s.name)}" placeholder="مثال: مدرسة الفجر — صندلة"></div>
+      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" placeholder="مثال: مدرسة الفجر — صندلة"></div>
       <div class="two-col">
-        <div class="field"><label>الدولة</label><input class="input" id="sCountry" value="${esc(s.country||'')}" placeholder="مثال: فلسطين"></div>
-        <div class="field"><label>التوقيت</label><select class="input" id="sTz">${TZS.map(([v,l]) => `<option value="${v}" ${v===s.tz?'selected':''}>${l}</option>`).join('')}${TZS.some(t => t[0]===s.tz) ? '' : `<option value="${esc(s.tz)}" selected>${esc(s.tz)}</option>`}</select></div>
+        <div class="field"><label>الدولة</label><input class="input" id="sCountry" placeholder="مثال: فلسطين"></div>
+        <div class="field"><label>التوقيت</label><select class="input" id="sTz">${TZS.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
       </div>
-      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${esc(s.email)}" placeholder="school@example.com"></div>
+      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" placeholder="school@example.com"></div>
       ${pwField('sPw', 'كلمة السر', '')}
       ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل حضور يوم قد مضى، وتفتح التعديل 5 دقائق')}
-      ${ex ? `<label class="check"><input type="checkbox" id="sOff" ${ex.disabled?'checked':''}> إيقاف الحساب (لا يمكن الدخول به)</label>` : ''}
+      <div class="field"><label>بيانات المتسابق</label>
+        <div class="seg" id="sAge"><button type="button" class="on" data-age="1">الاسم والعمر</button><button type="button" data-age="0">الاسم فقط</button></div>
+        <small class="hint">مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)</small></div>
       <div class="err" id="sErr"></div>
-      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء المدرسة'}</button>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">إنشاء المدرسة</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
-      ${ex ? `<button type="button" class="btn btn-ghost btn-block danger-link" data-del>🗑️ حذف المدرسة وكل بياناتها</button>` : ''}
     </form>`, { wide:true });
+  let askAge = true;
+  m.querySelector('#sAge').onclick = e => { const b = e.target.closest('[data-age]'); if (!b) return;
+    askAge = b.dataset.age === '1'; m.querySelectorAll('#sAge button').forEach(x => x.classList.toggle('on', x === b)); };
   m.querySelector('[data-x]').onclick = closeModal;
   m.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { m.querySelector('#' + b.dataset.gen).value = genPw(); });
-  const del = m.querySelector('[data-del]'); if (del) del.onclick = () => deleteSchool(ex);
-  if (!ex) setTimeout(() => m.querySelector('#sName').focus(), 80);
+  setTimeout(() => m.querySelector('#sName').focus(), 80);
   m.querySelector('#sForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'update' : 'create', id: ex && ex.id,
+    const body = { action:'create', askAge,
       name: m.querySelector('#sName').value, country: m.querySelector('#sCountry').value, tz: m.querySelector('#sTz').value,
       email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
-    if (ex) body.disabled = m.querySelector('#sOff').checked;
     btn.disabled = true; err.textContent = '';
     try{
       const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
-      const i = AD.schools.findIndex(x => x.id === r.school.id);
-      if (i >= 0) AD.schools[i] = r.school; else AD.schools.push(r.school);
-      renderAdmin();
-      if (!ex || body.password || body.editPassword || body.email !== ex.email) credentialsCard(r.school, body);
-      else { closeModal(); toast('تم الحفظ ✓','ok'); }
+      AD.schools.push(r.school); renderAdmin();
+      credentialsCard(r.school, body);
     }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2.code); }
   });
 }
@@ -1625,34 +1628,6 @@ function credentialsCard(s, body){
     else if (b.dataset.c === 'share'){ try{ await navigator.share({ text }); }catch(er){} }
   });
 }
-async function deleteSchool(s){
-  const m = openModal(`
-    <div style="font-size:44px;text-align:center;margin-bottom:6px">🗑️</div>
-    <h3>حذف «${esc(s.name)}»؟</h3>
-    <p class="msub"><b style="color:var(--red)">سيُحذف نهائياً:</b> الحساب و${s.contestants.toLocaleString('ar')} متسابق وكل سجلات الحضور. لا يمكن التراجع.<br>للتأكيد اكتب اسم المدرسة كما هو:</p>
-    <div class="field"><input class="input" id="dName" placeholder="${esc(s.name)}" autocomplete="off"></div>
-    <div class="err" id="dErr"></div>
-    <div class="actions two"><button class="btn btn-red btn-xl" data-d="yes">حذف نهائي</button>
-      <button class="btn btn-ghost btn-xl" data-d="no">إلغاء</button></div>`);
-  m.addEventListener('click', async e => {
-    const b = e.target.closest('[data-d]'); if (!b) return;
-    if (b.dataset.d === 'no'){ closeModal(); return; }
-    b.disabled = true;
-    try{
-      await api('/api/admin', { method:'POST', body: JSON.stringify({ action:'delete', id: s.id, confirm: m.querySelector('#dName').value }) });
-      AD.schools = AD.schools.filter(x => x.id !== s.id);
-      try{ ['base','outbox','ver'].forEach(k => localStorage.removeItem(`rf2_${s.id}_${k}`)); }catch(er){}
-      closeModal(); renderAdmin(); toast('تم حذف المدرسة');
-    }catch(ex){ b.disabled = false; m.querySelector('#dErr').textContent = adminErr(ex.code); }
-  });
-}
-// the admin works inside a school exactly like the school's own judges
-function openSchool(s){
-  if (!s) return;
-  ACT = s.id; ACT_NAME = s.name; UI.day = null; UI.limit = PAGE; UI.q = ''; UI.tq = '';
-  lastErr = null; loadSchool(); showApp(); pull();
-}
-$('#asAdminBack').onclick = () => { flush(); showAdmin(); };
 $('#adLogout').onclick = () => logout();
 
 /* ================= Logout ================= */

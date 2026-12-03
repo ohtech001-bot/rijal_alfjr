@@ -269,6 +269,35 @@ button{touch-action:manipulation}
 
 /* toast */
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:200;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:drop .3s;max-width:calc(100vw - 32px);text-align:center}
+/* admin panel */
+.ad-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 14px}
+.ad-stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center}
+.ad-stat b{display:block;font-size:24px;font-weight:900;color:var(--navy)}
+.ad-stat small{color:var(--muted);font-weight:700}
+.ad-tools{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.ad-tools .btn{white-space:nowrap;padding:12px 16px}
+.ad-list{display:flex;flex-direction:column;gap:10px}
+.ad-card{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(8,57,42,.05)}
+.ad-card.off{opacity:.6}
+.ad-main{flex:1;min-width:0}
+.ad-name{font-weight:900;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ad-meta{color:var(--muted);font-size:13.5px;margin-top:3px}
+.ad-mail{color:var(--muted);font-size:13px;margin-top:2px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-actions{display:flex;flex-direction:column;gap:6px}
+.ad-actions .btn{padding:8px 16px;font-size:14px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select.input{appearance:auto}
+.pw-gen{position:absolute;left:6px;top:6px;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.hint{display:block;color:var(--muted);font-size:12.5px;margin-top:5px}
+.check{display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0 10px}
+.check input{width:20px;height:20px}
+.danger-link{color:var(--red);margin-top:10px}
+.creds{background:var(--surface-2);border:1px dashed var(--line);border-radius:14px;padding:14px;font-family:inherit;font-size:15px;line-height:1.9;white-space:pre-wrap;word-break:break-word;margin:4px 0 6px}
+.as-admin{position:sticky;top:0;z-index:21;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#b7791f;color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px}
+.as-admin button{background:rgba(255,255,255,.22);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;white-space:nowrap}
+.brand-txt{min-width:0}
+.brand-txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.more-btn{margin:12px 0 4px}
 .toast.ok{background:var(--green)} .toast.bad{background:var(--red)}
 .unlock-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));z-index:40;display:flex;align-items:center;gap:10px;background:#b7791f;color:#fff;font-weight:800;font-size:14px;padding:8px 8px 8px 14px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.25);white-space:nowrap}
 .unlock-bar b{font-variant-numeric:tabular-nums;min-width:38px;display:inline-block;text-align:center}
@@ -315,11 +344,12 @@ button{touch-action:manipulation}
 
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
+  <div class="as-admin hidden" id="asAdmin"><span>👤 أنت داخل <b id="asAdminName"></b> كمدير</span><button type="button" id="asAdminBack">← لوحة المدارس</button></div>
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
         <div class="mini-logo"><img src="/icons/icon-192.png" alt=""></div>
-        <div><b>تحدّي رجال الفجر</b><small id="hdrStatus">—</small></div>
+        <div class="brand-txt"><b id="hdrTitle">تحدّي رجال الفجر</b><small id="hdrStatus">—</small></div>
       </div>
       <span id="sync" class="sync ok">متزامن</span>      <button class="icon-btn" id="menuBtn" aria-label="القائمة">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -363,6 +393,22 @@ button{touch-action:manipulation}
   </nav>
 </div>
 
+<!-- ============ ADMIN ============ -->
+<div id="admin" class="hidden">
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="mini-logo"><img src="/icons/icon-192.png" alt=""></div>
+        <div class="brand-txt"><b>لوحة الإدارة</b><small>تحدّي رجال الفجر — المدارس والحسابات</small></div>
+      </div>
+      <button class="icon-btn" id="adLogout" aria-label="تسجيل الخروج" title="تسجيل الخروج" style="margin-inline-start:auto">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="adView" class="page"></main>
+</div>
+
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
 <script>
@@ -370,14 +416,13 @@ button{touch-action:manipulation}
 'use strict';
 
 /* ================= Config ================= */
-const STORE_KEY  = 'rijalalfjr_cache_v2';   // local copy of the shared data (works offline)
-const OUTBOX_KEY = 'rijalalfjr_outbox_v2';  // changes not yet confirmed by the server
-const VER_KEY    = 'rijalalfjr_ver_v3';     // server version last seen
 const POLL_MS    = 10000;
-const TOKEN_KEY  = 'rijalalfjr_token_v2';
+const TOKEN_KEY  = 'rf2_token';
+const PROFILE_KEY= 'rf2_profile';
 const UI_KEY     = 'rijalalfjr_ui_v1';
 const DEFAULT_DAYS = 30;   // until the judges choose a length from the menu (shared via the server)
 const MAX_DAYS = 365;
+const PAGE = 150;          // rows drawn at once in long lists ("عرض المزيد" draws more)
 const totalDays = () => S.days || DEFAULT_DAYS;
 
 const CATS = {
@@ -391,120 +436,125 @@ const CAT_ORDER = ['kg','pri','mid','sec','adv'];
 // أقل من 7 بستان · 7–12 ابتدائي · 13–15 إعدادي · 16–18 ثانوية · أكثر من 18 فوق ثانوي
 const catOf = age => age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
 
-/* ================= Storage ================= */
-const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} });
-function load(){
-  try{
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && Array.isArray(s.contestants)) return Object.assign(blank(), s);
-  }catch(e){}
-  return blank();
-}
-let S = load();
-document.querySelectorAll('.days-num').forEach(el => el.textContent = totalDays());
+/* ================= Session & per-school storage =================
+   BASE   = the school's data as last confirmed by the server (kept on the phone, works offline)
+   outbox = changes made here that the server has not confirmed yet
+   S      = what the screen shows = BASE + outbox
+   Attendance is one string per contestant: character n = day n ("1" present). */
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
-const lsSet = (k,v) => { try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+const lsSet = (k,v) => { try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); return true; }catch(e){ return false; } };
+const lsJson = k => { try{ return JSON.parse(lsGet(k)); }catch(e){ return null; } };
 let token = lsGet(TOKEN_KEY);
-// token format: "<expiry base36>.<signature>" — read the expiry locally
+let profile = lsJson(PROFILE_KEY);                 // { role:'admin'|'school', sid, name }
 const tokenExp = t => { const e = parseInt(String(t||'').split('.')[0], 36); return isFinite(e) ? e : 0; };
-if (token && tokenExp(token) < Date.now()) { token = null; lsSet(TOKEN_KEY, null); }
-let outbox = (() => { try{ return JSON.parse(lsGet(OUTBOX_KEY)) || []; }catch(e){ return []; } })();
-let serverVer = lsGet(VER_KEY);   // last server version this device has seen
-function save(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }
-  catch(e){ toast('تعذّر الحفظ على هذا الجهاز','bad'); }
-}
+if (token && (tokenExp(token) < Date.now() || String(token).split('.').length !== 5)) { token = null; profile = null; lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null); }
+const isAdmin = () => !!(profile && profile.role === 'admin');
+let ACT = profile && profile.role === 'school' ? profile.sid : null;   // the school on screen
+let ACT_NAME = profile && profile.role === 'school' ? profile.name : '';
+const skey = k => `rf2_${ACT}_${k}`;
 
-/* ---- Operations: the only way data changes. Applied locally at once, then sent to the server. ---- */
-function applyOp(s, op){
-  s = Object.assign(blank(), s, { attendance: Object.assign({}, s.attendance), contestants: s.contestants.slice() });
+const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, att:{} });
+let BASE = blank(), S = blank(), outbox = [], serverVer = null, REV = 0;
+
+function normalize(d){
+  const s = Object.assign(blank(), d || {});
+  if (!s.att || typeof s.att !== 'object') s.att = {};
+  // older backups stored attendance as { day: [ids] }
+  if (d && d.attendance && !d.att){
+    for (const [day, ids] of Object.entries(d.attendance)) (ids||[]).forEach(id => s.att[id] = setBit(s.att[id], +day, true));
+  }
+  delete s.attendance;
+  s.contestants = (s.contestants || []).slice().sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+  return s;
+}
+function loadSchool(){
+  BASE = normalize(lsJson(skey('base')));
+  outbox = lsJson(skey('outbox')) || [];
+  serverVer = lsGet(skey('ver'));
+  recompute();
+}
+function saveBase(){
+  if (!ACT) return;
+  if (!lsSet(skey('base'), JSON.stringify(BASE))) toast('ذاكرة الهاتف ممتلئة — البيانات محفوظة على الخادم','bad');
+  lsSet(skey('ver'), serverVer);
+}
+function saveOutbox(){
+  if (ACT && !lsSet(skey('outbox'), JSON.stringify(outbox))) toast('تعذّر الحفظ على هذا الجهاز','bad');
+}
+function recompute(){ S = outbox.length ? applyOps(BASE, outbox) : BASE; REV++; }
+
+/* ---- Changes: applied here at once (instant screen), queued, then sent to the server ---- */
+function setBit(s, d, v){
+  s = s || '';
+  if (s.length < d) s += '0'.repeat(d - s.length);
+  return s.slice(0, d-1) + (v ? '1' : '0') + s.slice(d);
+}
+function cloneState(s){ return Object.assign({}, s, { contestants: s.contestants.slice(), att: Object.assign({}, s.att) }); }
+function mutate(s, op){
   switch (op.t){
     case 'upsert': {
       const i = s.contestants.findIndex(c => c.id === op.c.id);
       if (i >= 0) s.contestants[i] = Object.assign({}, op.c); else s.contestants.push(Object.assign({}, op.c));
       break;
     }
-    case 'del':
-      s.contestants = s.contestants.filter(c => c.id !== op.id);
-      Object.keys(s.attendance).forEach(d => s.attendance[d] = s.attendance[d].filter(x => x !== op.id));
-      break;
-    case 'mark': {
-      const arr = (s.attendance[op.d] || []).filter(x => x !== op.id);
-      if (op.v) arr.push(op.id);
-      s.attendance[op.d] = arr;
-      break;
-    }
-    case 'start': Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
-    case 'end':   Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
-    case 'days':  s.days = op.n; break;
-    case 'reset': Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
-    case 'import': s = Object.assign(blank(), JSON.parse(JSON.stringify(op.data))); break;
+    case 'del':    s.contestants = s.contestants.filter(c => c.id !== op.id); delete s.att[op.id]; break;
+    case 'mark':   s.att[op.id] = setBit(s.att[op.id], op.d, op.v); break;
+    case 'start':  Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, att:{} }); break;
+    case 'end':    Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
+    case 'days':   s.days = op.n; break;
+    case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, att:{} }); break;
+    case 'import': { const n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); break; }
   }
   return s;
 }
-// every change is applied here at once (instant UI), queued, then sent to the shared server
-function commit(op){ S = applyOp(S, op); outbox.push(op); save(); setSync(); flush(); }
+function applyOps(s, ops){ s = cloneState(s); for (const op of ops) mutate(s, op); return s; }
+function commit(op){ outbox.push(op); S = mutate(cloneState(S), op); REV++; saveOutbox(); setSync(); flush(); }
 let needRender = false;
 
-/* ---- Shared server sync (all judges see the same data) ---- */
+/* ---- Server sync: download only what changed since this phone's version ---- */
 async function api(path, opts){
-  const r = await fetch(path, Object.assign({ cache:'no-store' }, opts, {
-    headers: Object.assign({ 'Content-Type':'application/json' }, token ? { Authorization:'Bearer '+token } : {})
-  }));
+  const headers = { 'Content-Type':'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (isAdmin() && ACT) headers['X-School'] = ACT;          // admin working inside a school
+  const r = await fetch(path, Object.assign({ cache:'no-store' }, opts, { headers }));
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && token && path !== '/api/session'){ forceLogout(); }
+  if (r.status === 401 && token && path !== '/api/session' && path !== '/api/login'){ forceLogout(); }
   if (!r.ok){ const e = new Error(j.error || ('http_'+r.status)); e.code = j.error; e.status = r.status; throw e; }
   return j;
 }
 let flushing = false, flushSeq = 0, retryTimer = null, lastErr = null;
 async function flush(){
-  if (flushing || !outbox.length || !token) return;
+  if (flushing || !outbox.length || !token || !ACT) return;
   flushing = true;
-  const batch = outbox.slice(0, 100);
+  const sid = ACT, batch = outbox.slice(0, 100);
   try{
     const res = await api('/api/state', { method:'POST', body: JSON.stringify({ ops: batch }) });
-    outbox.splice(0, batch.length); flushSeq++; lastErr = null; save();
+    if (sid !== ACT){ flushing = false; return; }
+    outbox.splice(0, batch.length); flushSeq++; lastErr = null;
+    BASE = applyOps(BASE, batch); saveOutbox(); saveBase();
     flushing = false; setSync();
-    if (res.locked){   // a past-day change without a valid password: reload the real data from the server
-      toast('🔒 لم يُحفظ تعديل يوم سابق — يلزم إدخال كلمة السر','bad');
-      serverVer = null; pull();
-    }
+    if (res.locked){ toast('🔒 لم يُحفظ تعديل يوم سابق — يلزم إدخال كلمة السر','bad'); }
+    if (res.locked || res.skipped){ serverVer = null; pull(); }   // reload the real data from the server
     if (outbox.length) flush();
   }catch(e){
     flushing = false; lastErr = e; setSync();
     if (e.status !== 401){ clearTimeout(retryTimer); retryTimer = setTimeout(flush, 5000); }
   }
 }
-// stable signature so a server copy in a different order is not seen as a change
-function sig(s){
-  const att = {};
-  Object.keys(s.attendance || {}).forEach(d => { if ((s.attendance[d]||[]).length) att[d] = s.attendance[d].slice().sort(); });
-  const cs = s.contestants.map(c => [c.id, c.name, c.age]).sort((a,b) => a[0] < b[0] ? -1 : 1);
-  return JSON.stringify([cs, s.days||null, s.startDate, !!s.ended, s.endDay||null, att]);
-}
-let pulling = false, migrated = false;
+let pulling = false;
 async function pull(){
-  if (!token || pulling) return;
+  if (!token || !ACT || pulling) return;
   pulling = true;
-  const seq = flushSeq;
+  const sid = ACT, seq = flushSeq;
   try{
-    const r = await api('/api/state' + (serverVer !== null && !outbox.length ? '?v=' + encodeURIComponent(serverVer) : ''));
+    const r = await api('/api/state' + (serverVer !== null ? '?since=' + encodeURIComponent(serverVer) : ''));
     lastErr = null;
-    if (r.same){ pulling = false; setSync(); return; }               // nothing changed: 1 cheap request
+    if (sid !== ACT){ pulling = false; return; }
+    if (r.same){ pulling = false; setSync(); return; }               // nothing new: 1 tiny request
     if (seq !== flushSeq || flushing){ pulling = false; return; }   // a write landed mid-read; next poll is accurate
-    const server = Object.assign(blank(), r.data);
-    // first connection: server empty but this device has data from the offline version → upload it once
-    if (!migrated && !server.contestants.length && !server.startDate && S.contestants.length && !outbox.length){
-      migrated = true; pulling = false;
-      commit({ t:'import', data: JSON.parse(JSON.stringify(S)) });
-      toast('تم رفع بيانات هذا الجهاز ليراها جميع الحكام ✓','ok');
-      return;
-    }
-    let ns = server;
-    ns.contestants.sort((a,b) => (a.createdAt - b.createdAt));
-    for (const op of outbox) ns = applyOp(ns, op);
-    const changed = sig(ns) !== sig(S);
-    S = ns; serverVer = String(r.ver); lsSet(VER_KEY, serverVer); save(); setSync();
+    const changed = r.full || (r.ops && r.ops.length);
+    BASE = r.full ? normalize(r.data) : applyOps(BASE, r.ops || []);
+    serverVer = String(r.ver); recompute(); saveBase(); setSync();
     if (changed) softRender();
   }catch(e){ lastErr = e; setSync(); }
   pulling = false;
@@ -522,7 +572,8 @@ function setSync(){
   el.className = 'sync ' + cls; el.textContent = txt;
 }
 function forceLogout(){
-  token = null; lsSet(TOKEN_KEY, null); closeModal(); $('#lgCode').value = '';
+  token = null; profile = null; ACT = null; lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null);
+  closeModal(); $('#lgCode').value = '';
   showLogin(); $('#lgErr').textContent = 'انتهت صلاحية الجلسة، الرجاء تسجيل الدخول مجدداً';
 }
 // ask the browser to keep this site's storage (offline copy + unsent changes)
@@ -553,24 +604,32 @@ function dayDate(n){
 const started = () => !!S.startDate;
 
 /* ================= Data helpers ================= */
+// Results are cached until the data changes (REV), so 5000 contestants stay fast.
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s).toLowerCase()
   .replace(/[ً-ْـ]/g,'')   // diacritics & tatweel
   .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
-const byId = id => S.contestants.find(c => c.id === id);
-const presentSet = d => new Set(S.attendance[d] || []);
-const isPresent = (id,d) => (S.attendance[d]||[]).includes(id);
-function presentCount(id){
-  const last = curDay(); let n = 0;
-  for (let d=1; d<=last; d++) if (isPresent(id,d)) n++;
-  return n;
-}
-function absentCount(id){
-  const last = curDay(); let n = 0;
-  for (let d=1; d<=last; d++) if (!isPresent(id,d) && isClosed(d)) n++;
-  return n;
-}
+const collator = new Intl.Collator('ar');
+const byName = (a,b) => collator.compare(a.name, b.name);
+function memo(fn){ let rev = -1, cache = new Map(); return (k) => { if (rev !== REV){ rev = REV; cache = new Map(); } if (!cache.has(k)) cache.set(k, fn(k)); return cache.get(k); }; }
+const idIndex = memo(() => new Map(S.contestants.map(c => [c.id, c])));
+const byId = id => idIndex(0).get(id);
+const normName = memo(() => new Map(S.contestants.map(c => [c.id, norm(c.name)])));
+const sortedAll = memo(() => S.contestants.slice().sort(byName));
+const isPresent = (id,d) => (S.att[id] || '')[d-1] === '1';
+const presentSet = memo(d => new Set(S.contestants.filter(c => isPresent(c.id, d)).map(c => c.id)));
+const counts = memo(() => {
+  const last = curDay(), map = new Map();
+  for (const c of S.contestants){
+    const s = S.att[c.id] || ''; let p = 0, a = 0;
+    for (let d = 1; d <= last; d++){ if (s[d-1] === '1') p++; else if (isClosed(d)) a++; }
+    map.set(c.id, { p, a });
+  }
+  return map;
+});
+const presentCount = id => (counts(0).get(id) || { p:0 }).p;
+const absentCount  = id => (counts(0).get(id) || { a:0 }).a;
 // ts = when the tap happened (lets the server accept a change made offline yesterday);
 // u  = the 5-minute unlock, sent only for past days
 function setPresent(id, d, val){
@@ -578,18 +637,20 @@ function setPresent(id, d, val){
   if (isClosed(d) && unlocked()) op.u = UNLOCK.token;
   commit(op);
 }
-function ranked(){
+const ranked = memo(() => {
   const list = S.contestants.map(c => ({ c, n: presentCount(c.id) }))
-    .sort((a,b) => b.n - a.n || a.c.name.localeCompare(b.c.name,'ar'));
+    .sort((a,b) => b.n - a.n || byName(a.c, b.c));
   let prev = null, rank = 0;
   list.forEach((r,i) => { if (r.n !== prev){ rank = i+1; prev = r.n; } r.rank = rank; });
   return list;
-}
+});
 const initial = name => (String(name).trim()[0] || '؟');
+const moreBtn = (shown, total) => total > shown
+  ? `<button class="btn btn-ghost btn-block more-btn" data-more>عرض المزيد (${total - shown} متبقٍ)</button>` : '';
 
 /* ================= UI state ================= */
 const ui0 = loadUI();
-const UI = { tab: ui0.tab || 'attendance', filter: ui0.filter || 'all', q:'', day: null, tq:'', tfilter:'all', rfilter:'all' };
+const UI = { tab: ui0.tab || 'attendance', filter: ui0.filter || 'all', q:'', day: null, tq:'', tfilter:'all', rfilter:'all', limit: PAGE };
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
 
@@ -702,22 +763,41 @@ $('#unlockEnd').onclick = () => endUnlock(true);
 
 /* ================= Auth ================= */
 function isAuthed(){ return !!token; }
-function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); }
-function showApp(){ $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); setSync(); render(); }
+function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#admin').classList.add('hidden'); }
+function showApp(){
+  $('#login').classList.add('hidden'); $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#hdrTitle').textContent = ACT_NAME || 'تحدّي رجال الفجر';
+  $('#asAdmin').classList.toggle('hidden', !isAdmin());
+  if (isAdmin()) $('#asAdminName').textContent = ACT_NAME;
+  setSync(); render();
+}
+// a school account goes straight to its school; the admin opens the schools panel
+function enterAfterLogin(){
+  if (isAdmin()){ ACT = null; showAdmin(); return; }
+  ACT = profile.sid; ACT_NAME = profile.name; loadSchool(); showApp(); flush(); pull();
+}
+function setSession(r){
+  token = r.token; profile = r.profile;
+  lsSet(TOKEN_KEY, token); lsSet(PROFILE_KEY, JSON.stringify(profile));
+}
 $('#pwEye').addEventListener('click', () => { const i=$('#lgCode'); i.type = i.type==='password' ? 'text' : 'password'; });
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('[type=submit]'), err = $('#lgErr');
   const email = $('#lgEmail').value.trim().toLowerCase(), code = $('#lgCode').value.trim();
-  if (!email || !code){ err.textContent = 'أدخل البريد والرمز'; return; }
+  if (!email || !code){ err.textContent = 'أدخل البريد وكلمة السر'; return; }
   btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; err.textContent = '';
   try{
     const r = await api('/api/login', { method:'POST', body: JSON.stringify({ email, code }) });
-    token = r.token; lsSet(TOKEN_KEY, token);
-    await pull(); showApp(); flush(); toast('أهلاً بك 👋 — الدخول محفوظ لمدة 50 يوماً','ok');
+    setSession(r); $('#lgCode').value = '';
+    enterAfterLogin();
+    toast(isAdmin() ? 'أهلاً بك في لوحة الإدارة 👋' : `أهلاً بكم — ${profile.name} 👋`,'ok');
   }catch(ex){
-    err.textContent = ex.status === 401 ? 'البريد أو الرمز غير صحيح'
-      : ex.code === 'not_configured' ? 'لم تُضبط بيانات الدخول على الخادم (APP_EMAIL / APP_CODE)'
+    err.textContent = ex.status === 401 ? 'البريد أو كلمة السر غير صحيحة'
+      : ex.code === 'disabled' ? 'هذا الحساب موقوف — تواصل مع الإدارة'
+      : ex.code === 'locked' ? 'محاولات كثيرة خاطئة — حاول بعد 15 دقيقة'
+      : ex.code === 'not_configured' ? 'لم تُضبط بيانات المدير على الخادم (APP_EMAIL / APP_CODE)'
+      : ex.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة'
       : 'تعذّر الاتصال بالخادم، تحقق من الإنترنت';
     const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
   }
@@ -753,8 +833,12 @@ function renderPage(){
 }
 document.querySelector('.nav').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
-  UI.tab = b.dataset.tab; saveUI(); render(); window.scrollTo({top:0});
+  UI.tab = b.dataset.tab; UI.limit = PAGE; saveUI(); render(); window.scrollTo({top:0});
 });
+function bindMore(rerender){
+  const b = view.querySelector('[data-more]');
+  if (b) b.onclick = () => { const y = window.scrollY; UI.limit += PAGE * 2; rerender(); window.scrollTo(0, y); };
+}
 
 /* ================= Shared bits ================= */
 const searchSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
@@ -766,17 +850,16 @@ function chipsHtml(active, attr, extra = ''){
     `<button class="chip ${active===k?'active':''}" ${attr}="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}${extra}</div>`;
 }
 function filterList(q, cat){
-  const nq = norm(q);
-  return S.contestants.filter(c =>
+  const nq = norm(q), nn = normName(0);
+  return sortedAll(0).filter(c =>
     (cat === 'all' || catOf(c.age) === cat) &&
-    (!nq || norm(c.name).includes(nq))
-  ).sort((a,b) => a.name.localeCompare(b.name,'ar'));
+    (!nq || nn.get(c.id).includes(nq)));
 }
 // keep focus/caret in search when re-rendering
 function bindSearch(id, key, rerender){
   const inp = document.getElementById(id); if (!inp) return;
   inp.addEventListener('input', () => {
-    UI[key] = inp.value;
+    UI[key] = inp.value; UI.limit = PAGE;
     const pos = inp.selectionStart;
     rerender();
     const again = document.getElementById(id);
@@ -834,11 +917,14 @@ function renderAttendance(){
   const absentMode = started() && UI.absentOnly;
   if (absentMode) list = list.filter(c => !ps.has(c.id));
   const cats = UI.filter === 'all' ? CAT_ORDER : [UI.filter];
-  let any = false;
+  let any = false, shown = 0;
+  const byCat = {}; CAT_ORDER.forEach(k => byCat[k] = []);
+  S.contestants.forEach(c => byCat[catOf(c.age)].push(c));
 
   cats.forEach(k => {
-    const all = S.contestants.filter(c => catOf(c.age) === k);
+    const all = byCat[k];
     const items = list.filter(c => catOf(c.age) === k);
+    if (shown >= UI.limit && items.length) return;
     if (!items.length && (UI.q || UI.filter === 'all' || absentMode)) return;
     any = true;
     const pc = all.filter(c => ps.has(c.id)).length;
@@ -847,7 +933,8 @@ function renderAttendance(){
         ${started() ? `<span class="stat">${pc} / ${all.length}<small>حاضر</small></span>` : `<span class="stat">${all.length}<small>متسابق</small></span>`}
       </div><div class="list">`;
     if (!items.length) html += `<div class="empty" style="padding:22px">لا يوجد متسابقون في هذه الفئة</div>`;
-    items.forEach(c => {
+    items.slice(0, Math.max(0, UI.limit - shown)).forEach(c => {
+      shown++;
       const p = ps.has(c.id);
       let badge = '';
       if (started()){
@@ -860,6 +947,7 @@ function renderAttendance(){
     });
     html += `</div></section>`;
   });
+  html += moreBtn(shown, list.length);
   if (!any) html += absentMode && !UI.q
     ? `<div class="empty"><div class="big">🎉</div><b>حضر الجميع في هذا اليوم</b>لا يوجد متسابق غائب${UI.filter !== 'all' ? ' في هذه الفئة' : ''}</div>`
     : `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b>جرّب اسماً آخر</div>`;
@@ -876,9 +964,10 @@ function bindAttendance(){
     strip.onclick = e => { const p = e.target.closest('[data-day]'); if (!p || p.disabled) return; UI.day = +p.dataset.day; renderAttendance(); };
     const act = strip.querySelector('.active'); if (act) act.scrollIntoView({inline:'center', block:'nearest'});
   }
-  view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; saveUI(); renderAttendance(); });
+  view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; UI.limit = PAGE; saveUI(); renderAttendance(); });
   const ab = $('#absentBtn'); if (ab) ab.onclick = () => { UI.absentOnly = !UI.absentOnly; renderAttendance(); };
   view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => markDialog(r.dataset.id));
+  bindMore(renderAttendance);
   bindSearch('attQ','q', renderAttendance);
 }
 
@@ -1023,7 +1112,7 @@ async function endCompetition(){
 }
 async function newCompetition(){
   closeModal();
-  const days = Object.values(S.attendance).reduce((n,a) => n + a.length, 0);
+  const days = Object.values(S.att).reduce((n,v) => n + (String(v).match(/1/g) || []).length, 0);
   const ok = await confirmBox({ title:'إعادة المسابقة؟',
     msg:`<b style="color:var(--red)">سيُحذف:</b> كل سجلات الحضور (${days} تسجيل) والمراتب ومنصة التكريم.<br>
       <b style="color:var(--green)">يبقى محفوظاً:</b> أسماء المتسابقين (${S.contestants.length}) وبياناتهم.<br>
@@ -1044,7 +1133,7 @@ function renderRanking(){
   html += chipsHtml(UI.rfilter, 'data-rf');
 
   // ranks are recalculated inside the selected category
-  const rows = UI.rfilter === 'all' ? all : all.filter(r => catOf(r.c.age) === UI.rfilter);
+  const rows = (UI.rfilter === 'all' ? all : all.filter(r => catOf(r.c.age) === UI.rfilter)).map(r => Object.assign({}, r));
   let prev = null;
   rows.forEach((r,i) => { if (r.n !== prev){ r.rank = i+1; prev = r.n; } else r.rank = rows[i-1].rank; });
 
@@ -1072,17 +1161,18 @@ function renderRanking(){
         <div class="block">${r.rank}</div></div>`;
     }).join('')}</div></div>`;
   html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th><th>العمر</th><th>الفئة</th></tr></thead><tbody>`;
-  rows.forEach(r => {
+  rows.slice(0, UI.limit).forEach(r => {
     const k = catOf(r.c.age), rc = r.rank<=3 ? 'r'+r.rank : '';
     html += `<tr class="${r.rank===1 && r.n>0?'top1':''}"><td><span class="rank ${r.n>0?rc:''}">${r.rank}</span></td>
       <td><div class="nm">${esc(r.c.name)}</div><div class="cnt"><span class="days-pill">${r.n}</span> يوم حضور</div></td>
       <td>${r.c.age}</td><td><span class="badge b-${k}">${CATS[k].label}</span></td></tr>`;
   });
   if (!rows.length) html += `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون في هذه الفئة</td></tr>`;
-  html += `</tbody></table></div>`;
+  html += `</tbody></table></div>` + moreBtn(Math.min(UI.limit, rows.length), rows.length);
   if (!started()) html += `<p style="text-align:center;color:var(--muted);margin-top:14px">ستظهر المراتب بعد بدء المسابقة وتسجيل الحضور.</p>`;
   view.innerHTML = html;
-  view.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.rfilter = b.dataset.rf; renderRanking(); });
+  view.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.rfilter = b.dataset.rf; UI.limit = PAGE; renderRanking(); });
+  bindMore(renderRanking);
 }
 
 /* ================= Page: Tracking ================= */
@@ -1095,16 +1185,17 @@ function renderTracking(){
   html += chipsHtml(UI.tfilter, 'data-tf');
   const list = filterList(UI.tq, UI.tfilter);
   html += `<div class="list">`;
-  list.forEach(c => {
+  list.slice(0, UI.limit).forEach(c => {
     const k = catOf(c.age), p = presentCount(c.id), a = absentCount(c.id);
     html += `<button class="row" data-id="${c.id}"><span class="avatar av-${k}">${esc(initial(c.name))}</span>
       <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${CATS[k].label} · ${c.age} سنة</div></span>
       ${started()?`<span class="badge b-present">${p} ✓</span><span class="badge b-absent">${a} ✗</span>`:''}</button>`;
   });
   if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
-  html += `</div>`;
+  html += `</div>` + moreBtn(Math.min(UI.limit, list.length), list.length);
   view.innerHTML = html;
-  view.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { UI.tfilter = b.dataset.tf; renderTracking(); });
+  view.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { UI.tfilter = b.dataset.tf; UI.limit = PAGE; renderTracking(); });
+  bindMore(renderTracking);
   view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => trackDialog(r.dataset.id));
   bindSearch('trQ','tq', renderTracking);
 }
@@ -1224,7 +1315,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'new') newCompetition();
     else if (a === 'add'){ closeModal(); contestantForm(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
-    else if (a === 'pdf'){ closeModal(); exportPdf(); }
+    else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
     else if (a === 'logout') logout();
@@ -1241,7 +1332,17 @@ function loadScript(src){
   });
 }
 let pdfBusy = false;
-async function exportPdf(){
+// big schools: choose one category (a PDF of thousands of rows is slow on a phone)
+function pdfChoose(){
+  if (S.contestants.length <= 250) return exportPdf('all');
+  const n = {}; CAT_ORDER.forEach(k => n[k] = 0); S.contestants.forEach(c => n[catOf(c.age)]++);
+  const m = openModal(`<h3>جدول الحضور PDF</h3><p class="msub">اختر الفئة — كل 22 متسابقاً في صفحة</p>
+    ${CAT_ORDER.filter(k => n[k]).map(k => `<button class="menu-item" data-k="${k}"><span class="mi">${CATS[k].emoji}</span>${CATS[k].label} — ${n[k]} متسابق</button>`).join('')}
+    <button class="menu-item" data-k="all"><span class="mi">📚</span>جميع الفئات — ${S.contestants.length} متسابق (أبطأ)</button>
+    <button class="btn btn-ghost btn-block" data-k="close" style="margin-top:4px">إغلاق</button>`);
+  m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; closeModal(); if (b.dataset.k !== 'close') exportPdf(b.dataset.k); });
+}
+async function exportPdf(only){
   if (pdfBusy) return;
   if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','bad'); return; }
   pdfBusy = true; toast('جارٍ تجهيز ملف PDF…');
@@ -1266,9 +1367,9 @@ async function exportPdf(){
 
     // one continuous table: a heading row per age category, then its contestants (by name)
     const lines = [];
-    CAT_ORDER.forEach(k => {
+    CAT_ORDER.filter(k => only === 'all' || k === only).forEach(k => {
       const list = S.contestants.filter(c => catOf(c.age) === k)
-        .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+        .sort(byName);
       if (!list.length) return;
       lines.push({ k, count: list.length });
       list.forEach((c, i) => lines.push({ c, n: i + 1 }));
@@ -1302,8 +1403,8 @@ async function exportPdf(){
     </style>` + pages.map((p, pi) => `
       <div class="pp">
         <div class="hd">
-          <div><h1>تحدّي رجال الفجر — جدول الحضور</h1><div class="sub">${esc(subtitle)}</div></div>
-          <div class="cat">${S.contestants.length} متسابق</div>
+          <div><h1>${esc(ACT_NAME || 'تحدّي رجال الفجر')} — جدول الحضور</h1><div class="sub">${esc(subtitle)}</div></div>
+          <div class="cat">${only === 'all' ? S.contestants.length + ' متسابق' : CATS[only].label}</div>
         </div>
         <table>
           <colgroup><col style="width:26px"><col style="width:150px"><col style="width:34px">${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup>
@@ -1318,6 +1419,7 @@ async function exportPdf(){
     const pdf = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
     const els = box.querySelectorAll('.pp');
     for (let i = 0; i < els.length; i++){
+      if (els.length > 3) toast(`جارٍ تجهيز PDF… صفحة ${i + 1} من ${els.length}`);
       const canvas = await html2canvas(els[i], { scale:2, backgroundColor:'#fff', logging:false });
       if (i) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
@@ -1384,21 +1486,190 @@ $('#importFile').addEventListener('change', async e => {
 let lastDate = todayStr();
 setInterval(() => {
   const t = todayStr();
-  if (t !== lastDate){ lastDate = t; UI.day = null; if (!$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) render(); }
+  if (t !== lastDate){ lastDate = t; UI.day = null; REV++; if (!$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) render(); }
 }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDate){ lastDate = todayStr(); UI.day = null; if (isAuthed()) render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDate){ lastDate = todayStr(); UI.day = null; REV++; if (isAuthed()) render(); } });
+
+/* ================= Admin: schools panel =================
+   The admin creates a school with three things: login email, password, past-day password.
+   Passwords are stored hashed, so they are shown only once (on creation / change) to copy. */
+const TZS = [
+  ['Asia/Jerusalem','فلسطين / القدس'], ['Asia/Amman','الأردن'], ['Asia/Beirut','لبنان'], ['Asia/Damascus','سوريا'],
+  ['Africa/Cairo','مصر'], ['Asia/Riyadh','السعودية'], ['Asia/Kuwait','الكويت'], ['Asia/Qatar','قطر'], ['Asia/Dubai','الإمارات'],
+  ['Asia/Baghdad','العراق'], ['Europe/Istanbul','تركيا'], ['Africa/Casablanca','المغرب'], ['Africa/Algiers','الجزائر'],
+  ['Africa/Tunis','تونس'], ['Europe/Berlin','ألمانيا / أوروبا الوسطى'], ['Europe/London','بريطانيا'],
+  ['America/New_York','أمريكا (الشرق)'], ['America/Chicago','أمريكا (الوسط)'], ['America/Los_Angeles','أمريكا (الغرب)']
+];
+const AD = { schools: [], q: '', loaded: false };
+const genPw = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint32Array(8)); for (const n of r) s += ch[n % ch.length]; return s; };
+const adminErr = code => ({ bad_name:'اسم المدرسة قصير', bad_email:'البريد الإلكتروني غير صحيح', email_taken:'هذا البريد مستخدم لمدرسة أخرى',
+  short_password:'كلمة السر 6 أحرف على الأقل', short_editPassword:'كلمة سر الأيام السابقة 6 أحرف على الأقل', bad_tz:'المنطقة الزمنية غير صحيحة',
+  confirm_mismatch:'الاسم المكتوب لا يطابق اسم المدرسة', not_found:'المدرسة غير موجودة' })[code] || 'تعذّر الحفظ — تحقق من الاتصال';
+
+function showAdmin(){
+  $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden');
+  closeModal(); endUnlock(); ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); REV++;
+  renderAdmin(); loadSchools();
+}
+async function loadSchools(){
+  try{ const r = await api('/api/admin'); AD.schools = r.schools; AD.loaded = true; AD.err = null; }
+  catch(e){ AD.err = e; }
+  if (!$('#admin').classList.contains('hidden')) renderAdmin();
+}
+function renderAdmin(){
+  const list = AD.schools.filter(s => !AD.q || norm(s.name + ' ' + s.country + ' ' + s.email).includes(norm(AD.q)));
+  const total = AD.schools.reduce((n, s) => n + s.contestants, 0);
+  const active = AD.schools.filter(s => !s.disabled).length;
+  let html = `
+    <div class="ad-stats">
+      <div class="ad-stat"><b>${AD.schools.length}</b><small>مدرسة</small></div>
+      <div class="ad-stat"><b>${active}</b><small>نشطة</small></div>
+      <div class="ad-stat"><b>${total.toLocaleString('ar')}</b><small>متسابق</small></div>
+    </div>
+    <div class="ad-tools">
+      <div class="search" style="flex:1;margin:0">${searchSvg}<input class="input" id="adQ" type="search" placeholder="ابحث عن مدرسة أو دولة..." value="${esc(AD.q)}"></div>
+      <button class="btn btn-gold" id="adNew">＋ مدرسة جديدة</button>
+    </div>`;
+  if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
+  else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
+  else if (!AD.schools.length) html += `<div class="empty"><div class="big">🏫</div><b>لا توجد مدارس بعد</b>اضغط «مدرسة جديدة» لإضافة أول مدرسة وإعطائها بيانات الدخول</div>`;
+  else {
+    html += `<div class="ad-list">` + list.map(s => `
+      <div class="ad-card ${s.disabled ? 'off' : ''}">
+        <div class="ad-main">
+          <div class="ad-name">${esc(s.name)} ${s.disabled ? '<span class="badge b-absent">موقوفة</span>' : ''}</div>
+          <div class="ad-meta">${s.country ? '🌍 ' + esc(s.country) + ' · ' : ''}👥 ${s.contestants.toLocaleString('ar')} متسابق</div>
+          <div class="ad-mail" dir="ltr">${esc(s.email)}</div>
+        </div>
+        <div class="ad-actions">
+          <button class="btn btn-primary" data-open="${s.id}">فتح</button>
+          <button class="btn btn-ghost" data-edit="${s.id}">إدارة</button>
+        </div>
+      </div>`).join('') + `</div>`;
+    if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
+  }
+  $('#adView').innerHTML = html;
+  const q = $('#adQ');
+  if (q) q.addEventListener('input', () => { AD.q = q.value; const p = q.selectionStart; renderAdmin(); const n = $('#adQ'); n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} });
+  $('#adNew').onclick = () => schoolForm();
+  const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
+  $('#adView').querySelectorAll('[data-open]').forEach(b => b.onclick = () => openSchool(AD.schools.find(s => s.id === b.dataset.open)));
+  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(AD.schools.find(s => s.id === b.dataset.edit)));
+}
+function schoolForm(ex){
+  const s = ex || { name:'', country:'', email:'', tz:'Asia/Jerusalem' };
+  const pwField = (id, label, hint) => `
+    <div class="field"><label>${label}</label>
+      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${ex ? 'اتركه فارغاً لعدم التغيير' : '6 أحرف على الأقل'}" value="${ex ? '' : genPw()}">
+        <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
+      ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
+  const m = openModal(`
+    <h3>${ex ? 'إدارة المدرسة' : 'مدرسة جديدة'}</h3>
+    <p class="msub">${ex ? esc(ex.name) : 'أعطِ المدرسة بيانات الدخول الخاصة بها'}</p>
+    <form id="sForm" novalidate autocomplete="off">
+      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" value="${esc(s.name)}" placeholder="مثال: مدرسة الفجر — صندلة"></div>
+      <div class="two-col">
+        <div class="field"><label>الدولة</label><input class="input" id="sCountry" value="${esc(s.country||'')}" placeholder="مثال: فلسطين"></div>
+        <div class="field"><label>التوقيت</label><select class="input" id="sTz">${TZS.map(([v,l]) => `<option value="${v}" ${v===s.tz?'selected':''}>${l}</option>`).join('')}${TZS.some(t => t[0]===s.tz) ? '' : `<option value="${esc(s.tz)}" selected>${esc(s.tz)}</option>`}</select></div>
+      </div>
+      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${esc(s.email)}" placeholder="school@example.com"></div>
+      ${pwField('sPw', 'كلمة السر', '')}
+      ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل حضور يوم قد مضى، وتفتح التعديل 5 دقائق')}
+      ${ex ? `<label class="check"><input type="checkbox" id="sOff" ${ex.disabled?'checked':''}> إيقاف الحساب (لا يمكن الدخول به)</label>` : ''}
+      <div class="err" id="sErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء المدرسة'}</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+      ${ex ? `<button type="button" class="btn btn-ghost btn-block danger-link" data-del>🗑️ حذف المدرسة وكل بياناتها</button>` : ''}
+    </form>`, { wide:true });
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { m.querySelector('#' + b.dataset.gen).value = genPw(); });
+  const del = m.querySelector('[data-del]'); if (del) del.onclick = () => deleteSchool(ex);
+  if (!ex) setTimeout(() => m.querySelector('#sName').focus(), 80);
+  m.querySelector('#sForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
+    const body = { action: ex ? 'update' : 'create', id: ex && ex.id,
+      name: m.querySelector('#sName').value, country: m.querySelector('#sCountry').value, tz: m.querySelector('#sTz').value,
+      email: m.querySelector('#sEmail').value.trim().toLowerCase(),
+      password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
+    if (ex) body.disabled = m.querySelector('#sOff').checked;
+    btn.disabled = true; err.textContent = '';
+    try{
+      const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
+      const i = AD.schools.findIndex(x => x.id === r.school.id);
+      if (i >= 0) AD.schools[i] = r.school; else AD.schools.push(r.school);
+      renderAdmin();
+      if (!ex || body.password || body.editPassword || body.email !== ex.email) credentialsCard(r.school, body);
+      else { closeModal(); toast('تم الحفظ ✓','ok'); }
+    }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2.code); }
+  });
+}
+// shown once after creating / changing passwords: ready to copy or send to the school
+function credentialsCard(s, body){
+  const lines = [`تحدّي رجال الفجر — ${s.name}`, `الرابط: ${location.origin}`, `البريد: ${s.email}`];
+  if (body.password) lines.push(`كلمة السر: ${body.password}`);
+  if (body.editPassword) lines.push(`كلمة سر تعديل يوم سابق: ${body.editPassword}`);
+  const text = lines.join('\n');
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">✅</div>
+    <h3>${body.action === 'create' ? 'تم إنشاء المدرسة' : 'تم الحفظ'}</h3>
+    <p class="msub">انسخ البيانات وأرسلها للمدرسة — كلمات السر لا تُعرض مرة أخرى</p>
+    <pre class="creds" dir="auto">${esc(text)}</pre>
+    <div class="actions two"><button class="btn btn-primary btn-xl" data-c="copy">📋 نسخ</button>
+      ${navigator.share ? `<button class="btn btn-gold btn-xl" data-c="share">📤 إرسال</button>` : `<button class="btn btn-ghost btn-xl" data-c="close">تم</button>`}</div>
+    ${navigator.share ? `<button class="btn btn-ghost btn-block" data-c="close" style="margin-top:10px">تم</button>` : ''}`);
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    if (b.dataset.c === 'close') closeModal();
+    else if (b.dataset.c === 'copy'){ try{ await navigator.clipboard.writeText(text); toast('تم النسخ ✓','ok'); }catch(er){ toast('انسخ النص يدوياً','bad'); } }
+    else if (b.dataset.c === 'share'){ try{ await navigator.share({ text }); }catch(er){} }
+  });
+}
+async function deleteSchool(s){
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">🗑️</div>
+    <h3>حذف «${esc(s.name)}»؟</h3>
+    <p class="msub"><b style="color:var(--red)">سيُحذف نهائياً:</b> الحساب و${s.contestants.toLocaleString('ar')} متسابق وكل سجلات الحضور. لا يمكن التراجع.<br>للتأكيد اكتب اسم المدرسة كما هو:</p>
+    <div class="field"><input class="input" id="dName" placeholder="${esc(s.name)}" autocomplete="off"></div>
+    <div class="err" id="dErr"></div>
+    <div class="actions two"><button class="btn btn-red btn-xl" data-d="yes">حذف نهائي</button>
+      <button class="btn btn-ghost btn-xl" data-d="no">إلغاء</button></div>`);
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    if (b.dataset.d === 'no'){ closeModal(); return; }
+    b.disabled = true;
+    try{
+      await api('/api/admin', { method:'POST', body: JSON.stringify({ action:'delete', id: s.id, confirm: m.querySelector('#dName').value }) });
+      AD.schools = AD.schools.filter(x => x.id !== s.id);
+      try{ ['base','outbox','ver'].forEach(k => localStorage.removeItem(`rf2_${s.id}_${k}`)); }catch(er){}
+      closeModal(); renderAdmin(); toast('تم حذف المدرسة');
+    }catch(ex){ b.disabled = false; m.querySelector('#dErr').textContent = adminErr(ex.code); }
+  });
+}
+// the admin works inside a school exactly like the school's own judges
+function openSchool(s){
+  if (!s) return;
+  ACT = s.id; ACT_NAME = s.name; UI.day = null; UI.limit = PAGE; UI.q = ''; UI.tq = '';
+  lastErr = null; loadSchool(); showApp(); pull();
+}
+$('#asAdminBack').onclick = () => { flush(); showAdmin(); };
+$('#adLogout').onclick = () => logout();
 
 /* ================= Logout ================= */
 async function logout(){
   closeModal();
-  if (outbox.length){
+  if (ACT && outbox.length){
     await flush();
     if (outbox.length){
       const ok = await confirmBox({ title:'تغييرات لم تُرسل', msg:`يوجد ${outbox.length} تسجيل لم يصل إلى الخادم بعد بسبب الاتصال. إن خرجت الآن قد يضيع. هل تريد الخروج؟`, ok:'خروج', okCls:'btn-red' });
       if (!ok) return;
     }
   }
-  token = null; outbox = []; lsSet(TOKEN_KEY, null); save();
+  // privacy on shared phones: forget this school's copy (unsent changes are kept)
+  if (ACT && !outbox.length && !isAdmin()) ['base','ver'].forEach(k => lsSet(skey(k), null));
+  endUnlock();
+  token = null; profile = null; ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); serverVer = null; REV++;
+  lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null);
   try{ await fetch('/api/session', { method:'DELETE' }); }catch(e){}
   $('#lgCode').value = ''; $('#lgErr').textContent = ''; showLogin();
 }
@@ -1410,13 +1681,10 @@ window.addEventListener('online', () => { if (token){ flush(); pull(); } });
 
 /* ================= Boot ================= */
 (async function boot(){
-  if (isAuthed()){ showApp(); flush(); pull(); return; }
+  if (isAuthed() && profile){ enterAfterLogin(); return; }
   // no local token (e.g. Safari cleared storage) → try restoring from the 50-day cookie
-  try{
-    const r = await api('/api/session');
-    token = r.token; lsSet(TOKEN_KEY, token);
-    showApp(); flush(); pull();
-  }catch(e){ showLogin(); }
+  try{ const r = await api('/api/session'); setSession(r); enterAfterLogin(); }
+  catch(e){ showLogin(); }
 })();
 })();
 </script>

@@ -1,23 +1,23 @@
-import { authed, json, verifyUnlock } from '../lib/auth.js';
-import { pipeline } from '../lib/db.js';
+import { actingSchool, schoolValid, verifyUnlock, json, SCHOOLS, schoolKeys } from '../lib/auth.js';
+import { pipeline, writeBatchCmd } from '../lib/db.js';
 
 /*
-  Redis layout (prefix rf:) — designed to keep command usage low (free tier):
-    rf:c     HASH  contestantId -> JSON {id,name,age,createdAt}
-    rf:meta  HASH  startDate, ended ("1"/"0"), endDay, endedAt, days (competition length)
-    rf:att   HASH  "<day>:<contestantId>" -> "1"   (present on that day)
-    rf:ver   INT   bumped on every write
-  A poll with no changes costs 1 command (GET rf:ver).
-  Absence is never stored: not present on a closed day = absent.
+  Each school has its own keys (rf:s:<id>:…):
+    c  HASH  contestantId -> JSON {id,name,age,createdAt}
+    m  HASH  startDate, ended, endDay, endedAt, days
+    a  HASH  contestantId -> "0110…"  (character n = day n; 1 = present)   ← compact: 5000 × 30 days ≈ 150 KB
+    v  INT   version, +1 per change
+    l  ZSET  change log (score = version) — phones download only what changed since their version
+  A poll with nothing new costs 1 command. Absence is never stored: not present on a closed day = absent.
 */
-const MAX_DAYS = 365;      // upper bound for any competition length
-const DEFAULT_DAYS = 30;   // used until the judges choose a length from the menu
-const C = 'rf:c', M = 'rf:meta', AT = 'rf:att', V = 'rf:ver';
+const MAX_DAYS = 365;
+const DEFAULT_DAYS = 30;
+const MAX_CONTESTANTS = 10000;
 
 const isId = (s) => typeof s === 'string' && /^[a-z0-9]{4,40}$/i.test(s);
 const isDay = (d) => Number.isInteger(d) && d >= 1 && d <= MAX_DAYS;
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const allDaysOf = (id) => Array.from({ length: MAX_DAYS }, (_, i) => `${i + 1}:${id}`);
+const META_FIELDS = ['startDate', 'ended', 'endDay', 'endedAt'];
 
 function cleanC(c) {
   if (!c || !isId(c.id)) return null;
@@ -26,142 +26,165 @@ function cleanC(c) {
   if (!name || !(age >= 1 && age <= 99)) return null;
   return { id: c.id, name, age, createdAt: Number(c.createdAt) || Date.now() };
 }
+const parseHash = (flat) => {
+  const o = {};
+  for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1];
+  return o;
+};
+// backups may hold attendance as {day: [ids]} (older format) or {id: "0110"} (current)
+function bitsFrom(d, ids) {
+  const out = {};
+  if (d.att && typeof d.att === 'object') {
+    for (const [id, s] of Object.entries(d.att)) if (ids.has(id) && /^[01]{1,365}$/.test(s)) out[id] = s;
+  } else if (d.attendance && typeof d.attendance === 'object') {
+    for (const [day, list] of Object.entries(d.attendance)) {
+      const n = parseInt(day, 10);
+      if (!isDay(n) || !Array.isArray(list)) continue;
+      for (const id of list) if (ids.has(id)) {
+        let s = out[id] || '';
+        if (s.length < n) s += '0'.repeat(n - s.length);
+        out[id] = s.slice(0, n - 1) + '1' + s.slice(n);
+      }
+    }
+  }
+  return out;
+}
 
-/* ---- Past days are locked: changing them needs the APP_CODE2 unlock (5 minutes) ---- */
-const TZ = process.env.APP_TZ || 'Asia/Jerusalem';   // the judges' local day boundary
-const dateIn = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+/* ---- Past days are locked: changing them needs the school's past-day password (5 minutes) ---- */
+const dateIn = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 const utc = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
-const dayNum = (start, ms) => Math.round((utc(dateIn(ms)) - utc(start)) / 864e5) + 1;
+const dayNum = (start, ms, tz) => Math.round((utc(dateIn(ms, tz)) - utc(start)) / 864e5) + 1;
 const UNLOCK_GRACE = 15 * 60 * 1000;   // an edit made while unlocked may arrive a bit late (weak network)
 
-function markAllowed(op, meta, now) {
-  if (!meta.startDate) return true;                              // nothing started: no past days
-  if (verifyUnlock(op.u, UNLOCK_GRACE)) return true;             // judge entered APP_CODE2
+function markAllowed(op, meta, now, sid, tz) {
+  if (!meta.startDate) return true;
+  if (verifyUnlock(sid, op.u, UNLOCK_GRACE)) return true;
   const ts = Number(op.ts);
   const hasTs = ts > now - 3 * 864e5 && ts < now + 5 * 60e3;     // when the tap happened (offline queue)
   if (meta.ended === '1' && !(hasTs && ts < Number(meta.endedAt || 0))) return false;
-  const today = dayNum(meta.startDate, now);
-  const madeOn = hasTs ? dayNum(meta.startDate, ts) : today;
-  return op.d >= Math.min(today, madeOn);                        // today (or the day it was tapped)
+  const today = dayNum(meta.startDate, now, tz);
+  const madeOn = hasTs ? dayNum(meta.startDate, ts, tz) : today;
+  return op.d >= Math.min(today, madeOn);
 }
 
-function cmdsFor(op) {
+// translate one change into Redis commands ("#1".."#3" = this school's c / m / a keys) + its log entry
+function plan(op) {
   switch (op && op.t) {
     case 'upsert': {
       const c = cleanC(op.c);
-      return c ? [['HSET', C, c.id, JSON.stringify(c)]] : null;
+      return c && { cmds: [['HSET', '#1', c.id, JSON.stringify(c)]], log: { t: 'upsert', c } };
     }
     case 'del':
-      if (!isId(op.id)) return null;
-      return [['HDEL', C, op.id], ['HDEL', AT, ...allDaysOf(op.id)]];
+      return isId(op.id) && { cmds: [['HDEL', '#1', op.id], ['HDEL', '#3', op.id]], log: { t: 'del', id: op.id } };
     case 'mark':
-      if (!isId(op.id) || !isDay(op.d)) return null;
-      return [op.v ? ['HSET', AT, `${op.d}:${op.id}`, '1'] : ['HDEL', AT, `${op.d}:${op.id}`]];
+      return isId(op.id) && isDay(op.d) && { cmds: [['BIT', '#3', op.id, op.d, op.v ? '1' : '0']], log: { t: 'mark', id: op.id, d: op.d, v: !!op.v } };
     case 'start':
-      if (!isDate(op.date)) return null;
-      return [['DEL', AT], ['HSET', M, 'startDate', op.date, 'ended', '0', 'endDay', '', 'endedAt', '']];
+      return isDate(op.date) && { cmds: [['DEL', '#3'], ['HSET', '#2', 'startDate', op.date, 'ended', '0', 'endDay', '', 'endedAt', '']], log: { t: 'full' } };
     case 'end':
       if (!isDay(op.endDay)) return null;
-      return [['HSET', M, 'ended', '1', 'endDay', String(op.endDay), 'endedAt', String(Number(op.endedAt) || Date.now())]];
+      return { cmds: [['HSET', '#2', 'ended', '1', 'endDay', op.endDay, 'endedAt', Number(op.endedAt) || Date.now()]],
+        log: { t: 'end', endDay: op.endDay, endedAt: Number(op.endedAt) || Date.now() } };
     case 'days':
-      if (!isDay(op.n)) return null;
-      return [['HSET', M, 'days', String(op.n)]];
-    case 'reset': // keeps the chosen competition length
-      return [['DEL', AT], ['HDEL', M, 'startDate', 'ended', 'endDay', 'endedAt']];
+      return isDay(op.n) && { cmds: [['HSET', '#2', 'days', op.n]], log: { t: 'days', n: op.n } };
+    case 'reset':   // keeps the names and the chosen length
+      return { cmds: [['DEL', '#3'], ['HDEL', '#2', ...META_FIELDS]], log: { t: 'full' } };
     case 'import': {
       const d = op.data;
-      if (!d || !Array.isArray(d.contestants) || d.contestants.length > 3000) return null;
+      if (!d || !Array.isArray(d.contestants) || d.contestants.length > MAX_CONTESTANTS) return null;
       const cs = d.contestants.map(cleanC).filter(Boolean);
-      const ids = new Set(cs.map((c) => c.id));
-      const cmds = [['DEL', C, M, AT]];
-      if (cs.length) cmds.push(['HSET', C, ...cs.flatMap((c) => [c.id, JSON.stringify(c)])]);
+      const bits = bitsFrom(d, new Set(cs.map((c) => c.id)));
+      const cmds = [['DEL', '#1', '#3'], ['HDEL', '#2', ...META_FIELDS]];
+      if (cs.length) cmds.push(['HSET', '#1', ...cs.flatMap((c) => [c.id, JSON.stringify(c)])]);
+      if (Object.keys(bits).length) cmds.push(['HSET', '#3', ...Object.entries(bits).flat()]);
       const nd = parseInt(d.days, 10);
-      if (isDay(nd)) cmds.push(['HSET', M, 'days', String(nd)]);
+      if (isDay(nd)) cmds.push(['HSET', '#2', 'days', nd]);
       if (isDate(d.startDate)) {
         const ed = parseInt(d.endDay, 10);
-        cmds.push(['HSET', M, 'startDate', d.startDate, 'ended', d.ended ? '1' : '0',
-          'endDay', isDay(ed) ? String(ed) : '', 'endedAt', d.endedAt ? String(Number(d.endedAt) || '') : '']);
+        cmds.push(['HSET', '#2', 'startDate', d.startDate, 'ended', d.ended ? '1' : '0',
+          'endDay', isDay(ed) ? ed : '', 'endedAt', d.endedAt ? Number(d.endedAt) || '' : '']);
       }
-      const fields = [];
-      for (let day = 1; day <= MAX_DAYS; day++) {
-        for (const id of (d.attendance && d.attendance[day]) || []) if (ids.has(id)) fields.push(`${day}:${id}`, '1');
-      }
-      if (fields.length) cmds.push(['HSET', AT, ...fields]);
-      return cmds;
+      return { cmds, log: { t: 'full' } };
     }
   }
   return null;
 }
 
-function parseHash(flat) {
-  const o = {};
-  for (let i = 0; i < (flat || []).length; i += 2) o[flat[i]] = flat[i + 1];
-  return o;
+async function fullState(k, verFirst) {
+  // version is read first: any change landing meanwhile is re-sent by the log (changes are idempotent)
+  const [ver, ch, mh, ah] = await pipeline([['GET', k.v], ['HGETALL', k.c], ['HGETALL', k.m], ['HGETALL', k.a]]);
+  const contestants = [];
+  for (const v of Object.values(parseHash(ch))) { try { contestants.push(JSON.parse(v)); } catch {} }
+  const m = parseHash(mh);
+  return {
+    full: true,
+    ver: Number(ver || verFirst || 0),
+    data: {
+      contestants,
+      days: Number(m.days) || DEFAULT_DAYS,
+      startDate: m.startDate || null,
+      ended: m.ended === '1',
+      endDay: m.endDay ? Number(m.endDay) : null,
+      endedAt: m.endedAt ? Number(m.endedAt) : null,
+      att: parseHash(ah),
+    },
+  };
 }
 
 export async function GET(req) {
-  if (!authed(req)) return json({ error: 'unauthorized' }, 401);
+  const who = actingSchool(req);
+  if (!who) return json({ error: 'unauthorized' }, 401);
+  const k = schoolKeys(who.sid);
   try {
-    const known = new URL(req.url).searchParams.get('v');
-    if (known !== null) {
-      const [ver] = await pipeline([['GET', V]]);
-      if (String(ver || 0) === known) return json({ same: true, ver: Number(ver || 0) }); // 1 command
+    const since = new URL(req.url).searchParams.get('since');
+    if (since !== null && /^\d+$/.test(since)) {
+      const [ver] = await pipeline([['GET', k.v]]);
+      if (String(ver || 0) === since) return json({ same: true, ver: Number(ver || 0) });   // 1 command
+      const [entries, oldest, raw] = await pipeline([
+        ['ZRANGEBYSCORE', k.l, '(' + since, '+inf'], ['ZRANGE', k.l, 0, 0, 'WITHSCORES'], ['HGET', SCHOOLS, who.sid]]);
+      if (!schoolValid(raw && JSON.parse(raw), who)) return json({ error: 'unauthorized' }, 401);
+      const first = oldest && oldest.length ? Number(oldest[1]) : Infinity;
+      const ops = (entries || []).map((e) => JSON.parse(e.slice(e.indexOf('|') + 1)));
+      // too far behind (log trimmed) or a full replace happened → send everything
+      if (first > Number(since) + 1 || ops.some((o) => o.t === 'full')) return json(await fullState(k, ver));
+      return json({ ver: Number(ver || 0), ops });
     }
-    const [ver, ch, mh, ah] = await pipeline([['GET', V], ['HGETALL', C], ['HGETALL', M], ['HGETALL', AT]]);
-    const contestants = [];
-    for (const v of Object.values(parseHash(ch))) { try { contestants.push(JSON.parse(v)); } catch {} }
-    const m = parseHash(mh);
-    const attendance = {};
-    for (const f of Object.keys(parseHash(ah))) {
-      const i = f.indexOf(':');
-      const d = f.slice(0, i), id = f.slice(i + 1);
-      (attendance[d] ||= []).push(id);
-    }
-    return json({
-      ver: Number(ver || 0),
-      data: {
-        contestants,
-        days: Number(m.days) || DEFAULT_DAYS,
-        startDate: m.startDate || null,
-        ended: m.ended === '1',
-        endDay: m.endDay ? Number(m.endDay) : null,
-        endedAt: m.endedAt ? Number(m.endedAt) : null,
-        attendance,
-      },
-    });
+    const [raw] = await pipeline([['HGET', SCHOOLS, who.sid]]);
+    if (!schoolValid(raw && JSON.parse(raw), who)) return json({ error: 'unauthorized' }, 401);
+    return json(await fullState(k));
   } catch (e) { return dbError(e); }
 }
 
 export async function POST(req) {
-  if (!authed(req)) return json({ error: 'unauthorized' }, 401);
+  const who = actingSchool(req);
+  if (!who) return json({ error: 'unauthorized' }, 401);
   let b;
   try { b = await req.json(); } catch { return json({ error: 'bad_json' }, 400); }
   const ops = Array.isArray(b && b.ops) ? b.ops : [];
   if (!ops.length || ops.length > 200) return json({ error: 'bad_ops' }, 400);
-
+  const k = schoolKeys(who.sid);
   try {
-    // competition dates are needed only to check attendance changes (1 extra command)
-    let meta = {};
-    if (ops.some((op) => op && op.t === 'mark')) {
-      const [mh] = await pipeline([['HGETALL', M]]);
-      meta = parseHash(mh);
-    }
+    const [raw, mh] = await pipeline([['HGET', SCHOOLS, who.sid], ['HGETALL', k.m]]);
+    const rec = raw && JSON.parse(raw);
+    if (!schoolValid(rec, who)) return json({ error: 'unauthorized' }, 401);
+    const tz = rec.tz || 'Asia/Jerusalem';
+    let meta = parseHash(mh);
     const now = Date.now();
-    const cmds = [];
+    const planned = [];
     let skipped = 0, locked = 0;
     for (const op of ops) {
-      if (op && op.t === 'mark' && isDay(op.d) && !markAllowed(op, meta, now)) { locked++; continue; }
-      const c = cmdsFor(op);
-      if (c) cmds.push(...c); else { skipped++; continue; }
-      // keep the dates in step with lifecycle ops inside this same batch
+      if (op && op.t === 'mark' && isDay(op.d) && !markAllowed(op, meta, now, who.sid, tz)) { locked++; continue; }
+      const p = plan(op);
+      if (!p) { skipped++; continue; }
+      planned.push(p);
+      // keep the dates in step with lifecycle changes inside this same batch
       if (op.t === 'start') meta = { startDate: op.date, ended: '0' };
       else if (op.t === 'end') meta = { ...meta, ended: '1', endedAt: String(Number(op.endedAt) || now) };
       else if (op.t === 'reset') meta = {};
       else if (op.t === 'import') meta = { startDate: isDate(op.data.startDate) ? op.data.startDate : '', ended: op.data.ended ? '1' : '0', endedAt: String(op.data.endedAt || '') };
     }
-    if (cmds.length) cmds.push(['INCR', V]);
-    const out = await pipeline(cmds); // executed in order, one round trip
-    return json({ ok: true, applied: ops.length - skipped - locked, skipped, locked, ver: cmds.length ? out[out.length - 1] : null });
+    let ver = null;
+    if (planned.length) [ver] = await pipeline([writeBatchCmd([k.c, k.m, k.a, k.v, k.l], planned)]);
+    return json({ ok: true, applied: planned.length, skipped, locked, ver });
   } catch (e) { return dbError(e); }
 }
 

@@ -1,14 +1,21 @@
-import { authed, code2, makeUnlock, safeEq, json } from '../lib/auth.js';
+import { actingSchool, getSchool, schoolValid, checkPw, makeUnlock, adminCreds, safeEq, json, slow } from '../lib/auth.js';
 
-// Second password (APP_CODE2) that opens editing of past days for 5 minutes.
+// The school's "past day" password opens editing of past days for 5 minutes.
+// The admin (when viewing a school) may also use the admin password.
 export async function POST(req) {
-  if (!authed(req)) return json({ error: 'unauthorized' }, 401);
-  if (!code2()) return json({ error: 'not_configured' }, 500);
+  const who = actingSchool(req);
+  if (!who) return json({ error: 'unauthorized' }, 401);
   let b = {};
   try { b = await req.json(); } catch {}
-  if (!safeEq(String(b.code || '').trim(), code2())) {
-    await new Promise((r) => setTimeout(r, 400)); // slow down guessing
-    return json({ error: 'invalid' }, 403);
+  const code = String(b.code || '').trim().slice(0, 200);
+  try {
+    const rec = await getSchool(who.sid);
+    if (!schoolValid(rec, who)) return json({ error: 'unauthorized' }, 401);
+    const ok = checkPw(code, rec.ed) || (who.admin && safeEq(code, adminCreds().code));
+    if (!ok) { await slow(); return json({ error: 'invalid' }, 403); }
+    return json(makeUnlock(who.sid));
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'server_error' }, 500);
   }
-  return json(makeUnlock());
 }

@@ -1078,6 +1078,7 @@ $('#menuBtn').onclick = () => {
   if (started() && !S.ended) items.push(['end','🏁','إنهاء المسابقة','danger']);
   if (started()) items.push(['new','♻️','إعادة المسابقة (الأسماء تبقى)','danger']);
   items.push(['add','➕','إضافة متسابق','']);
+  items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
   items.push(['logout','🚪','تسجيل الخروج','']);
@@ -1094,11 +1095,114 @@ $('#menuBtn').onclick = () => {
     else if (a === 'end') endCompetition();
     else if (a === 'new') newCompetition();
     else if (a === 'add'){ closeModal(); contestantForm(); }
+    else if (a === 'pdf'){ closeModal(); exportPdf(); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
     else if (a === 'logout') logout();
   });
 };
+/* ================= PDF attendance sheet (landscape A4) =================
+   Pages are drawn as HTML (so Arabic text shapes correctly), captured with html2canvas
+   and placed into a jsPDF document. Libraries load only when the button is pressed. */
+function loadScript(src){
+  return new Promise((ok, fail) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail;
+    document.head.appendChild(s);
+  });
+}
+let pdfBusy = false;
+async function exportPdf(){
+  if (pdfBusy) return;
+  if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','err'); return; }
+  pdfBusy = true; toast('جارٍ تجهيز ملف PDF…');
+  const box = document.createElement('div');
+  try{
+    await Promise.all([
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'),
+    ]);
+    await document.fonts.ready;
+
+    const W = 1123, H = 794, ROWS = 22;           // A4 landscape at 96dpi, rows per page
+    const last = curDay();
+    const days = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
+    const cell = (id, d) => {
+      if (!started() || d > last) return '';
+      if (isPresent(id, d)) return '<b class="v">✓</b>';
+      return isClosed(d) ? '<b class="x">✗</b>' : '';
+    };
+    const subtitle = !started() ? 'لم تبدأ المسابقة بعد'
+      : `${S.ended ? 'انتهت المسابقة' : 'اليوم ' + curDay() + ' من ' + TOTAL_DAYS} · بدأت ${new Date(toUTC(S.startDate)).toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`;
+
+    // one continuous table: a heading row per age category, then its contestants (by name)
+    const lines = [];
+    CAT_ORDER.forEach(k => {
+      const list = S.contestants.filter(c => catOf(c.age) === k)
+        .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+      if (!list.length) return;
+      lines.push({ k, count: list.length });
+      list.forEach((c, i) => lines.push({ c, n: i + 1 }));
+    });
+    const pages = [];
+    for (let i = 0; i < lines.length; i += ROWS){
+      const chunk = lines.slice(i, i + ROWS);
+      if (chunk.length > 1 && chunk[chunk.length - 1].k) { chunk.pop(); i--; }   // never end a page on a category heading
+      pages.push(chunk);
+    }
+    const rowHtml = l => l.k
+      ? `<tr class="ch"><td colspan="${TOTAL_DAYS + 4}">${CATS[l.k].emoji} ${CATS[l.k].label} — ${l.count} متسابق</td></tr>`
+      : `<tr><td>${l.n}</td><td class="n">${esc(l.c.name)}</td><td>${l.c.age}</td>${days.map(d => `<td>${cell(l.c.id, d)}</td>`).join('')}<td class="t">${presentCount(l.c.id)}</td></tr>`;
+
+    box.style.cssText = 'position:fixed;left:-20000px;top:0;direction:rtl';
+    box.innerHTML = `<style>
+      .pp{width:${W}px;height:${H}px;background:#fff;padding:26px 24px;box-sizing:border-box;font-family:Tajawal,sans-serif;color:#0b2a20;display:flex;flex-direction:column}
+      .pp h1{margin:0;font-size:24px;font-weight:900;color:#0b4a35}
+      .pp .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #e6a92e;padding-bottom:8px;margin-bottom:10px}
+      .pp .sub{font-size:13px;color:#4b6b5f;margin-top:4px}
+      .pp .cat{font-size:15px;font-weight:800;background:#0b4a35;color:#fff;border-radius:8px;padding:5px 12px}
+      .pp table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px}
+      .pp th,.pp td{border:1px solid #c9d8d1;text-align:center;height:24px;padding:0}
+      .pp th{background:#eaf3ef;font-weight:800;font-size:11px;color:#0b4a35}
+      .pp td.n{text-align:right;padding:0 6px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pp tr:nth-child(even) td{background:#f7faf9}
+      .pp tr.ch td{background:#0b4a35!important;color:#fff;font-weight:800;font-size:13px;text-align:right;padding:0 10px}
+      .pp .v{color:#138a4f;font-size:14px}.pp .x{color:#c0392b;font-size:13px}
+      .pp td.t{font-weight:900;color:#0b4a35;background:#fff7e3!important}
+      .pp .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#6b857b;padding-top:6px}
+    </style>` + pages.map((p, pi) => `
+      <div class="pp">
+        <div class="hd">
+          <div><h1>تحدّي رجال الفجر — جدول الحضور</h1><div class="sub">${esc(subtitle)}</div></div>
+          <div class="cat">${S.contestants.length} متسابق</div>
+        </div>
+        <table>
+          <colgroup><col style="width:26px"><col style="width:150px"><col style="width:34px">${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup>
+          <thead><tr><th>#</th><th>الاسم</th><th>العمر</th>${days.map(d => `<th>${d}</th>`).join('')}<th>المجموع</th></tr></thead>
+          <tbody>${p.map(rowHtml).join('')}</tbody>
+        </table>
+        <div class="ft"><span><b class="v">✓</b> حضر &nbsp; <b class="x">✗</b> غاب &nbsp; فارغ: يوم لم يأتِ بعد</span><span>صفحة ${pi + 1} من ${pages.length} · ${todayStr()}</span></div>
+      </div>`).join('');
+    document.body.appendChild(box);
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+    const els = box.querySelectorAll('.pp');
+    for (let i = 0; i < els.length; i++){
+      const canvas = await html2canvas(els[i], { scale:2, backgroundColor:'#fff', logging:false });
+      if (i) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
+    }
+    pdf.save(`rijalalfjr-attendance-${todayStr()}.pdf`);
+    toast('تم تنزيل ملف PDF','ok');
+  } catch (e){
+    console.error(e);
+    toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','err');
+  } finally {
+    box.remove(); pdfBusy = false;
+  }
+}
+
 function exportData(){
   const blob = new Blob([JSON.stringify({ app:'rijalalfjr', version:1, exportedAt:new Date().toISOString(), data:S }, null, 2)], { type:'application/json' });
   const a = document.createElement('a');

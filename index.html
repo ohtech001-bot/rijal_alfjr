@@ -1230,14 +1230,41 @@ async function exportPdf(){
       if (i) pdf.addPage();
       pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
     }
-    pdf.save(`rijalalfjr-attendance-${todayStr()}.pdf`);
-    toast('تم تنزيل ملف PDF','ok');
+    const name = `rijalalfjr-attendance-${todayStr()}.pdf`;
+    pdfReady(new File([pdf.output('blob')], name, { type:'application/pdf' }));
   } catch (e){
     console.error(e);
     toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','err');
   } finally {
     box.remove(); pdfBusy = false;
   }
+}
+
+// The file is ready: offer "send" (phone share sheet → WhatsApp, Telegram, email…) and "download".
+// Sharing must start from a fresh tap, so it is a button here rather than automatic after the slow build.
+function pdfReady(file){
+  const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
+  const m = openModal(`<h3>ملف PDF جاهز ✓</h3>
+    <p class="msub">جدول الحضور · ${(file.size/1024).toFixed(0)} KB</p>
+    ${canShare ? `<button class="btn btn-primary btn-block btn-xl" data-p="share" style="margin-bottom:10px">📤 إرسال الملف (واتساب وغيره)</button>` : ''}
+    <button class="btn ${canShare ? 'btn-ghost' : 'btn-primary'} btn-block btn-xl" data-p="dl">⬇️ تنزيل الملف</button>
+    ${canShare ? '' : '<p class="msub" style="margin:10px 0 0;font-size:13px">الإرسال المباشر غير مدعوم في هذا المتصفح — نزّل الملف ثم أرسله من مجلد التنزيلات</p>'}
+    <button class="btn btn-ghost btn-block" data-p="close" style="margin-top:10px">إغلاق</button>`);
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    const a = b.dataset.p;
+    if (a === 'close') closeModal();
+    else if (a === 'share'){
+      try { await navigator.share({ files:[file], title:'جدول الحضور — تحدّي رجال الفجر' }); closeModal(); }
+      catch (err){ if (err && err.name !== 'AbortError') toast('تعذّر الإرسال — جرّب التنزيل','err'); }
+    } else if (a === 'dl'){
+      const url = URL.createObjectURL(file), link = document.createElement('a');
+      link.href = url; link.download = file.name;
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('تم تنزيل ملف PDF','ok');
+    }
+  });
 }
 
 function exportData(){

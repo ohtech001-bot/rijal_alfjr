@@ -98,6 +98,10 @@ button{cursor:pointer;border:0;background:none}
 
 /* search & filters */
 .search{position:relative;margin-bottom:10px}
+.fill-bar{display:flex;align-items:center;gap:10px;background:#fff7e3;border:1.5px solid #f3d48f;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.fill-bar div{flex:1;font-size:13px;line-height:1.6;color:#6b4e0e}
+.fill-bar b{display:block;font-size:15px;color:#5a3d00}
+.fill-bar .btn{white-space:nowrap;padding:9px 14px}
 .search .input{padding-right:46px;background:var(--surface);height:50px}
 .search svg{position:absolute;right:14px;top:14px;color:var(--muted)}
 .search .input{padding-left:46px}
@@ -474,7 +478,7 @@ let ACT = profile && profile.role === 'school' ? profile.sid : null;   // the sc
 let ACT_NAME = profile && profile.role === 'school' ? profile.name : '';
 const skey = k => `rf2_${ACT}_${k}`;
 
-const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, att:{} });
+const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} });
 let BASE = blank(), S = blank(), outbox = [], serverVer = null, REV = 0;
 
 function normalize(d){
@@ -520,10 +524,11 @@ function mutate(s, op){
     }
     case 'del':    s.contestants = s.contestants.filter(c => c.id !== op.id); delete s.att[op.id]; break;
     case 'mark':   s.att[op.id] = setBit(s.att[op.id], op.d, op.v); break;
-    case 'start':  Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, att:{} }); break;
+    case 'start':  Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, fillDay: op.fillDay || 0, fillUntil: op.fillUntil || 0, att:{} }); break;
+    case 'fillEnd': s.fillUntil = 0; break;
     case 'end':    Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
     case 'days':   s.days = op.n; break;
-    case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, att:{} }); break;
+    case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} }); break;
     case 'import': { const n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); break; }
   }
   return s;
@@ -632,6 +637,9 @@ function dayDate(n){
   return t.toLocaleDateString('ar', { weekday:'long', day:'numeric', month:'long', timeZone:'UTC' });
 }
 const started = () => !!S.startDate;
+// entry period after joining mid-competition: the days before joining are open without a password
+const fillActive = () => started() && !S.ended && S.fillDay > 0 && S.fillUntil > Date.now();
+const fillOpen = d => fillActive() && d <= S.fillDay;
 
 /* ================= Data helpers ================= */
 // Results are cached until the data changes (REV), so 5000 contestants stay fast.
@@ -731,7 +739,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 let UNLOCK = null, unlockTimer = null;
 const unlocked = () => !!(UNLOCK && UNLOCK.exp > Date.now());
 function guardPast(d, fn, onCancel){
-  if (!started() || !isClosed(d) || unlocked()) return fn();
+  if (!started() || !isClosed(d) || unlocked() || fillOpen(d)) return fn();
   pastDayGate(d, fn, onCancel);
 }
 async function pastDayGate(d, fn, onCancel){
@@ -925,6 +933,11 @@ function renderAttendance(){
         <small>يوم</small>${d}</button>`);
     }
     const isToday = UI.day === today;
+    if (fillActive()){
+      const h = Math.max(1, Math.ceil((S.fillUntil - Date.now()) / 3600e3));
+      html += `<div class="fill-bar"><div><b>📝 فترة إدخال الأيام السابقة</b><span>الأيام 1–${S.fillDay} مفتوحة دون كلمة سر · متبقٍ ${h} ساعة${fillOpen(UI.day) ? '<br>اضغط على الاسم مرة للتسجيل ومرة للإلغاء' : '<br>اختر يوماً سابقاً من الشريط، أو أدخل حسب الطالب من «المتابعة»'}</span></div>
+        <button class="btn btn-ghost" id="fillDone">انتهيت</button></div>`;
+    }
     html += `<div class="day-head"><span class="lbl">${isToday?'📍 اليوم الحالي':'📅 يوم سابق'} — يوم ${UI.day}</span><span class="date">${dayDate(UI.day)}</span></div>
       <div class="day-strip" id="dayStrip">${pills.join('')}</div>`;
   }
@@ -1001,11 +1014,25 @@ function bindAttendance(){
   }
   view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; UI.limit = PAGE; saveUI(); renderAttendance(); });
   const ab = $('#absentBtn'); if (ab) ab.onclick = () => { UI.absentOnly = !UI.absentOnly; renderAttendance(); };
-  view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => markDialog(r.dataset.id));
+  view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => fillOpen(UI.day) ? quickMark(r.dataset.id) : markDialog(r.dataset.id));
+  const fd = $('#fillDone'); if (fd) fd.onclick = finishFill;
   bindMore(renderAttendance);
   bindSearch('attQ','q', renderAttendance);
 }
 
+// entry period: one tap = present, another tap = undo (copying paper sheets quickly)
+function quickMark(id){
+  const c = byId(id); if (!c) return;
+  const d = UI.day, v = !isPresent(id, d);
+  setPresent(id, d, v);
+  renderAttendance(); renderHeader(); flashRow(id);
+  toast(v ? '✓ ' + c.name.split(' ')[0] + ' — يوم ' + d : 'أُلغي تسجيل ' + c.name.split(' ')[0]);
+}
+async function finishFill(){
+  const ok = await confirmBox({ title:'انتهيت من إدخال الأيام السابقة؟', msg:`ستُقفل الأيام 1–${S.fillDay}، وأي تعديل بعدها يحتاج كلمة سر تعديل يوم سابق.`, ok:'نعم، أقفلها', okCls:'btn-primary', icon:'🔒' });
+  if (!ok) return;
+  commit({ t:'fillEnd' }); render(); toast('تم إقفال الأيام السابقة ✓','ok');
+}
 function markDialog(id){
   const c = byId(id); if (!c) return;
   const k = catOf(c.age);
@@ -1128,15 +1155,45 @@ $('#hdrStart').onclick = () => startCompetition();
 })();
 
 /* ================= Competition lifecycle ================= */
-async function startCompetition(){
-  if (!S.contestants.length){
-    const go = await confirmBox({ title:'لا يوجد متسابقون', msg:'لم تُضف أي متسابق بعد. هل تريد بدء المسابقة على أي حال؟', ok:'ابدأ', icon:'🤔' });
-    if (!go) return;
-  } else {
-    const go = await confirmBox({ title:'ابدأ المسابقة', msg:`سيبدأ اليوم الأول اليوم (${new Date().toLocaleDateString('ar',{day:'numeric',month:'long'})}) وتستمر ${totalDays()} يوماً.`, ok:'ابدأ الآن', okCls:'btn-gold', icon:'🚀' });
-    if (!go) return;
-  }
-  commit({ t:'start', date: todayStr() }); UI.day = 1; render(); toast('انطلقت المسابقة! بالتوفيق 🎉','ok');
+// start today, or "started earlier on paper": the earlier days open for 48 hours to enter them
+function startCompetition(){
+  const today = todayStr();
+  const minDate = (() => { const t = new Date(toUTC(today) - (totalDays() - 1) * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); })();
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">🚀</div>
+    <h3>بدء المسابقة</h3>
+    <p class="msub">مدة المسابقة ${totalDays()} يوماً${S.contestants.length ? '' : ' — لم تُضف أي متسابق بعد'}</p>
+    <div class="seg" id="stMode" style="margin-bottom:12px"><button type="button" class="on" data-m="today">تبدأ اليوم</button><button type="button" data-m="past">بدأت سابقاً</button></div>
+    <div id="stPast" hidden>
+      <div class="field"><label>تاريخ اليوم الأول للمسابقة</label>
+        <input class="input" id="stDate" type="date" min="${minDate}" max="${today}" value="${today}"></div>
+      <div class="cat-preview" id="stInfo"></div>
+    </div>
+    <div class="err" id="stErr"></div>
+    <div class="actions two"><button class="btn btn-gold btn-xl" data-a="go">ابدأ</button>
+      <button class="btn btn-ghost btn-xl" data-a="x">إلغاء</button></div>`);
+  let mode = 'today';
+  const info = () => {
+    const d = m.querySelector('#stDate').value, el = m.querySelector('#stInfo');
+    const back = d ? diffDays(d, today) : 0;
+    el.innerHTML = back > 0 ? `اليوم هو <b>اليوم ${back + 1}</b> من المسابقة.<br>الأيام 1–${back} تبقى مفتوحة <b>48 ساعة</b> لإدخال حضورها من الورق.` : '';
+  };
+  m.querySelector('#stDate').addEventListener('input', info);
+  m.querySelector('#stMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return;
+    mode = b.dataset.m; m.querySelectorAll('#stMode button').forEach(x => x.classList.toggle('on', x === b));
+    m.querySelector('#stPast').hidden = mode !== 'past'; info(); };
+  m.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'x') return closeModal();
+    const date = mode === 'past' ? m.querySelector('#stDate').value : today;
+    const back = date ? diffDays(date, today) : -1;
+    const err = m.querySelector('#stErr');
+    if (!date || back < 0) return err.textContent = 'اختر تاريخاً صحيحاً (ليس في المستقبل)';
+    if (back >= totalDays()) return err.textContent = `مدة المسابقة ${totalDays()} يوماً فقط — غيّر عدد الأيام من القائمة أولاً`;
+    commit({ t:'start', date, fillDay: back, fillUntil: back > 0 ? Date.now() + 48 * 3600e3 : 0 });
+    closeModal(); UI.day = null; render();
+    toast(back > 0 ? `بدأت المسابقة من اليوم ${back + 1} — أدخل الأيام السابقة 📝` : 'انطلقت المسابقة! بالتوفيق 🎉', 'ok');
+  });
 }
 async function endCompetition(){
   closeModal();
@@ -1264,7 +1321,7 @@ function trackDialog(id){
     </div>
     <div class="ring"><i style="width:${pct}%"></i></div>` : `<p class="msub" style="margin-top:14px">لم تبدأ المسابقة بعد.</p>`}
     <div class="grid40">${cells}</div>
-    ${started() ? `<p class="edit-hint">✏️ اضغط على أي يوم لتعديل حضوره</p>` : ''}
+    ${started() ? `<p class="edit-hint">${fillActive() ? `📝 فترة الإدخال: اضغط على أيام 1–${S.fillDay} مرة للحضور ومرة للإلغاء` : '✏️ اضغط على أي يوم لتعديل حضوره'}</p>` : ''}
     <div class="legend"><span><i style="background:var(--green)"></i>حاضر</span><span><i style="background:var(--red-bg);border:1.5px solid #f5c6c6"></i>غائب</span>
       <span><i style="background:var(--amber-bg);border:1.5px solid #f3d48f"></i>اليوم (لم يُسجّل)</span><span><i style="background:var(--surface-2);border:1.5px solid var(--line)"></i>قادم</span></div>
     <div class="actions two">
@@ -1274,7 +1331,15 @@ function trackDialog(id){
     <div class="actions"><button class="btn btn-primary" data-a="close">إغلاق</button></div>`, { wide:true });
   m.addEventListener('click', async e => {
     const cell = e.target.closest('.cell.editable');
-    if (cell){ dayEditDialog(id, +cell.dataset.day); return; }
+    if (cell){
+      const d = +cell.dataset.day;
+      if (fillOpen(d)){   // entry period: tap a day square to copy the paper row quickly
+        const v = !isPresent(id, d); setPresent(id, d, v);
+        cell.classList.remove('c-p','c-a','c-t'); cell.classList.add(v ? 'c-p' : 'c-a');
+        needRender = true; return;
+      }
+      dayEditDialog(id, d); return;
+    }
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'close') closeModal();
     else if (b.dataset.a === 'edit') contestantForm(c);

@@ -17,7 +17,9 @@ const MAX_CONTESTANTS = 10000;
 const isId = (s) => typeof s === 'string' && /^[a-z0-9]{4,40}$/i.test(s);
 const isDay = (d) => Number.isInteger(d) && d >= 1 && d <= MAX_DAYS;
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const META_FIELDS = ['startDate', 'ended', 'endDay', 'endedAt'];
+const META_FIELDS = ['startDate', 'ended', 'endDay', 'endedAt', 'fillDay', 'fillUntil'];
+// a school that joins mid-competition (started on paper) gets 48 hours to enter the earlier days
+const FILL_MS = 48 * 3600 * 1000;
 
 function cleanC(c) {
   if (!c || !isId(c.id)) return null;
@@ -61,6 +63,8 @@ const UNLOCK_GRACE = 15 * 60 * 1000;   // an edit made while unlocked may arrive
 function markAllowed(op, meta, now, sid, tz) {
   if (!meta.startDate) return true;
   if (verifyUnlock(sid, op.u, UNLOCK_GRACE)) return true;
+  // days before joining stay open (no password) during the entry period
+  if (meta.ended !== '1' && Number(meta.fillUntil) > now && op.d <= Number(meta.fillDay || 0)) return true;
   const ts = Number(op.ts);
   const hasTs = ts > now - 3 * 864e5 && ts < now + 5 * 60e3;     // when the tap happened (offline queue)
   if (meta.ended === '1' && !(hasTs && ts < Number(meta.endedAt || 0))) return false;
@@ -70,7 +74,7 @@ function markAllowed(op, meta, now, sid, tz) {
 }
 
 // translate one change into Redis commands ("#1".."#3" = this school's c / m / a keys) + its log entry
-function plan(op) {
+function plan(op, ctx) {
   switch (op && op.t) {
     case 'upsert': {
       const c = cleanC(op.c);
@@ -80,8 +84,17 @@ function plan(op) {
       return isId(op.id) && { cmds: [['HDEL', '#1', op.id], ['HDEL', '#3', op.id]], log: { t: 'del', id: op.id } };
     case 'mark':
       return isId(op.id) && isDay(op.d) && { cmds: [['BIT', '#3', op.id, op.d, op.v ? '1' : '0']], log: { t: 'mark', id: op.id, d: op.d, v: !!op.v } };
-    case 'start':
-      return isDate(op.date) && { cmds: [['DEL', '#3'], ['HSET', '#2', 'startDate', op.date, 'ended', '0', 'endDay', '', 'endedAt', '']], log: { t: 'full' } };
+    case 'start': {
+      if (!isDate(op.date)) return null;
+      // a start date in the past = the school began on paper; those days get the entry period
+      const back = dayNum(op.date, ctx.now, ctx.tz) - 1;
+      if (back < 0 || back >= MAX_DAYS) return null;
+      const fillUntil = back > 0 ? ctx.now + FILL_MS : 0;
+      return { cmds: [['DEL', '#3'], ['HSET', '#2', 'startDate', op.date, 'ended', '0', 'endDay', '', 'endedAt', '', 'fillDay', back, 'fillUntil', fillUntil]],
+        log: { t: 'full' }, meta: { startDate: op.date, ended: '0', fillDay: String(back), fillUntil: String(fillUntil) } };
+    }
+    case 'fillEnd':   // the school finished entering the paper days → lock them now
+      return { cmds: [['HSET', '#2', 'fillUntil', '0']], log: { t: 'fillEnd' } };
     case 'end':
       if (!isDay(op.endDay)) return null;
       return { cmds: [['HSET', '#2', 'ended', '1', 'endDay', op.endDay, 'endedAt', Number(op.endedAt) || Date.now()]],
@@ -130,6 +143,8 @@ async function fullState(k, verFirst) {
       ended: m.ended === '1',
       endDay: m.endDay ? Number(m.endDay) : null,
       endedAt: m.endedAt ? Number(m.endedAt) : null,
+      fillDay: Number(m.fillDay) || 0,
+      fillUntil: Number(m.fillUntil) || 0,
       att: parseHash(ah),
     },
   };
@@ -179,11 +194,12 @@ export async function POST(req) {
     let skipped = 0, locked = 0;
     for (const op of ops) {
       if (op && op.t === 'mark' && isDay(op.d) && !markAllowed(op, meta, now, who.sid, tz)) { locked++; continue; }
-      const p = plan(op);
+      const p = plan(op, { now, tz });
       if (!p) { skipped++; continue; }
       planned.push(p);
       // keep the dates in step with lifecycle changes inside this same batch
-      if (op.t === 'start') meta = { startDate: op.date, ended: '0' };
+      if (op.t === 'start') meta = p.meta;
+      else if (op.t === 'fillEnd') meta = { ...meta, fillUntil: '0' };
       else if (op.t === 'end') meta = { ...meta, ended: '1', endedAt: String(Number(op.endedAt) || now) };
       else if (op.t === 'reset') meta = {};
       else if (op.t === 'import') meta = { startDate: isDate(op.data.startDate) ? op.data.startDate : '', ended: op.data.ended ? '1' : '0', endedAt: String(op.data.endedAt || '') };

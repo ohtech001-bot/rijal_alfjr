@@ -1520,13 +1520,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 /* ================= Admin: schools panel =================
    The admin creates a school with three things: login email, password, past-day password.
    Passwords are stored hashed, so they are shown only once (on creation / change) to copy. */
-const TZS = [
-  ['Asia/Jerusalem','فلسطين / القدس'], ['Asia/Amman','الأردن'], ['Asia/Beirut','لبنان'], ['Asia/Damascus','سوريا'],
-  ['Africa/Cairo','مصر'], ['Asia/Riyadh','السعودية'], ['Asia/Kuwait','الكويت'], ['Asia/Qatar','قطر'], ['Asia/Dubai','الإمارات'],
-  ['Asia/Baghdad','العراق'], ['Europe/Istanbul','تركيا'], ['Africa/Casablanca','المغرب'], ['Africa/Algiers','الجزائر'],
-  ['Africa/Tunis','تونس'], ['Europe/Berlin','ألمانيا / أوروبا الوسطى'], ['Europe/London','بريطانيا'],
-  ['America/New_York','أمريكا (الشرق)'], ['America/Chicago','أمريكا (الوسط)'], ['America/Los_Angeles','أمريكا (الغرب)']
-];
 const AD = { schools: [], q: '', loaded: false };
 const genPw = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint32Array(8)); for (const n of r) s += ch[n % ch.length]; return s; };
 const adminErr = code => ({ bad_name:'اسم المدرسة قصير', bad_email:'البريد الإلكتروني غير صحيح', email_taken:'هذا البريد مستخدم لمدرسة أخرى',
@@ -1553,7 +1546,7 @@ function renderAdmin(){
       <div class="ad-card ${s.disabled ? 'off' : ''}">
         <div class="ad-main">
           <div class="ad-name">${esc(s.name)}</div>
-          <div class="ad-meta">${s.country ? '🌍 ' + esc(s.country) + ' · ' : ''}👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
+          <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
           <div class="ad-mail" dir="ltr">${esc(s.email)}</div>
         </div>
       </div>`).join('') + `</div>`;
@@ -1572,10 +1565,6 @@ function schoolForm(){
     <p class="msub">أعطِ المدرسة بيانات الدخول الخاصة بها</p>
     <form id="sForm" novalidate autocomplete="off">
       <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" placeholder="مثال: مدرسة الفجر — صندلة"></div>
-      <div class="two-col">
-        <div class="field"><label>الدولة</label><input class="input" id="sCountry" placeholder="مثال: فلسطين"></div>
-        <div class="field"><label>التوقيت</label><select class="input" id="sTz">${TZS.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
-      </div>
       <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" placeholder="school@example.com"></div>
       ${pwField('sPw', 'كلمة السر', '')}
       ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل حضور يوم قد مضى، وتفتح التعديل 5 دقائق')}
@@ -1596,7 +1585,7 @@ function schoolForm(){
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
     const body = { action:'create', askAge,
-      name: m.querySelector('#sName').value, country: m.querySelector('#sCountry').value, tz: m.querySelector('#sTz').value,
+      name: m.querySelector('#sName').value, tz: 'Asia/Jerusalem',
       email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
     btn.disabled = true; err.textContent = '';

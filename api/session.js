@@ -1,0 +1,15 @@
+import { cookieToken, verifyToken, clearCookie, json } from '../lib/auth.js';
+
+// Restore a session from the HttpOnly cookie (e.g. after the browser cleared localStorage).
+// Keeps the original expiry — it does not extend the 50 days.
+export async function GET(req) {
+  const token = cookieToken(req);
+  const exp = verifyToken(token);
+  if (!exp) return json({ error: 'no_session' }, 401);
+  return json({ token, exp });
+}
+
+// Logout: clear the cookie.
+export async function DELETE() {
+  return json({ ok: true }, 200, { 'set-cookie': clearCookie() });
+}

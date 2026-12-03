@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0b4a35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رجال الفجر">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="تحدّي رجال الفجر">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<title>تحدّي رجال الفجر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5fa; --surface:#ffffff; --surface-2:#f7f8fc; --ink:#0f1b33; --muted:#6b7590; --line:#e5e9f2;
+  --navy:#0b4a35; --navy-2:#13744f; --gold:#f4b73f; --gold-2:#ffd877;
+  --green:#12a36a; --green-bg:#e3f7ee; --red:#e04b4b; --red-bg:#fdeaea; --amber:#d98a0b; --amber-bg:#fff4dc;
+  --kg:#ec6aa0; --kg-bg:#fde9f2; --pri:#3a86ff; --pri-bg:#e6efff; --mid:#8b5cf6; --mid-bg:#efe8ff;
+  --shadow:0 6px 24px rgba(15,27,51,.08); --radius:18px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'Tajawal',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:16px;overscroll-behavior-y:contain}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.hidden{display:none!important}
+
+/* ===== Login ===== */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+  background:radial-gradient(1200px 600px at 100% -10%,#1c8a5e 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#0f5f6b 0%,transparent 55%),var(--navy)}
+.login-card{width:100%;max-width:400px;background:rgba(255,255,255,.98);border-radius:26px;padding:32px 22px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .5s ease}
+.logo{width:84px;height:84px;margin:0 auto 14px;border-radius:24px;background:linear-gradient(145deg,var(--gold-2),var(--gold));display:grid;place-items:center;box-shadow:0 12px 30px rgba(244,183,63,.45)}
+.logo span{font-size:38px;font-weight:900;color:var(--navy)}
+.login-card h1{text-align:center;margin:0;font-size:28px;font-weight:900}
+.login-card p.sub{text-align:center;color:var(--muted);margin:6px 0 24px}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.input{width:100%;height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;background:var(--surface-2);outline:none;transition:.2s}
+.input:focus{border-color:var(--navy-2);background:#fff;box-shadow:0 0 0 4px rgba(19,116,79,.1)}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-left:52px}
+.pw-eye{position:absolute;left:6px;top:6px;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.btn{height:52px;border-radius:14px;padding:0 18px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-gold{background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy)}
+.btn-green{background:var(--green);color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-ghost{background:var(--surface-2);color:var(--ink);border:1.5px solid var(--line)}
+.btn-block{width:100%}
+.err{color:var(--red);font-size:14px;font-weight:700;min-height:20px;margin:4px 0 10px;text-align:center}
+.shake{animation:shake .4s}
+
+/* ===== App shell ===== */
+#app{max-width:680px;margin:0 auto;min-height:100vh;padding-bottom:calc(160px + var(--safe-b))}
+.topbar{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;border-radius:0 0 24px 24px;box-shadow:0 10px 30px rgba(8,57,42,.25)}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mini-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--gold-2),var(--gold));display:grid;place-items:center;font-weight:900;color:var(--navy);font-size:18px}
+.brand b{font-size:20px;font-weight:900;display:block;line-height:1.1}
+.brand small{color:#bfe3d2;font-size:12.5px}
+.sync{margin-inline-start:auto;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1);color:#d4f3e5;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.sync::before{content:'';width:8px;height:8px;border-radius:50%;background:#3ccf91;flex:0 0 auto}
+.sync.wait::before{background:var(--gold);animation:blink 1s infinite}
+.sync.bad{background:rgba(224,75,75,.25);color:#ffd6d6}
+.sync.bad::before{background:#ff6b6b}
+@keyframes blink{50%{opacity:.3}}
+.icon-btn{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#fff}
+.icon-btn:active{background:rgba(255,255,255,.2)}
+.progress{margin-top:12px;background:rgba(255,255,255,.12);border-radius:99px;height:8px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-2));border-radius:99px;transition:width .5s}
+.progress-label{display:flex;justify-content:space-between;font-size:12.5px;color:#bfe3d2;margin-top:6px}
+
+.page{padding:16px}
+.page-title{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.page-title h2{margin:0;font-size:24px;font-weight:900}
+
+/* day strip */
+.day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.day-head .lbl{font-weight:800}
+.day-head .date{color:var(--muted);font-size:14px}
+.day-strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:none}
+.day-strip::-webkit-scrollbar{display:none}
+.day-pill{flex:0 0 auto;width:52px;height:60px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;scroll-snap-align:center;font-weight:800;position:relative}
+.day-pill small{font-size:10.5px;color:var(--muted);font-weight:700}
+.day-pill.today::after{content:'';position:absolute;bottom:6px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.day-pill.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.day-pill.active small{color:#bfe3d2}
+.day-pill:disabled{opacity:.35}
+
+/* search & filters */
+.search{position:relative;margin-bottom:10px}
+.search .input{padding-right:46px;background:var(--surface);height:50px}
+.search svg{position:absolute;right:14px;top:14px;color:var(--muted)}
+/* category filter: always fully visible and pinned under the header while scrolling */
+.chips{position:sticky;top:var(--hdr-h,0px);z-index:15;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  margin:0 -16px 12px;padding:10px 16px;background:linear-gradient(var(--bg) 82%,rgba(243,245,250,0))}
+.chip{min-width:0;height:44px;padding:0 4px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;box-shadow:0 2px 8px rgba(8,57,42,.05)}
+.absent-toggle{grid-column:1 / -1;height:42px;border-radius:14px;border:1.5px dashed #f0b4b4;background:var(--surface);color:var(--red);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.absent-toggle .n{background:var(--red-bg);border-radius:99px;padding:0 9px;font-size:13px;line-height:22px}
+.absent-toggle.on{background:var(--red);color:#fff;border-style:solid;border-color:var(--red)}
+.absent-toggle.on .n{background:rgba(255,255,255,.22)}
+.chip .n{background:var(--surface-2);border-radius:99px;padding:0 8px;font-size:12.5px;line-height:22px}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.active .n{background:rgba(255,255,255,.18)}
+
+/* category sections */
+.cat{margin-bottom:22px}
+.cat-head{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;margin-bottom:8px;color:#fff}
+.cat-head .emoji{font-size:18px;line-height:1}
+.cat-head h3{margin:0;font-size:18px;font-weight:900;flex:1}
+.cat-head .stat{background:rgba(255,255,255,.22);border-radius:99px;padding:3px 10px;font-weight:800;font-size:13px;line-height:1.4;white-space:nowrap}
+.cat-head .stat small{font-size:12px;font-weight:700;opacity:.9;margin-inline-start:3px}
+.cat-kg .cat-head{background:linear-gradient(135deg,#f27eb0,#d94f8c)}
+.cat-pri .cat-head{background:linear-gradient(135deg,#4f95ff,#2a6be0)}
+.cat-mid .cat-head{background:linear-gradient(135deg,#9d76fb,#6f42e0)}
+
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:right;width:100%;border:1.5px solid transparent;transition:transform .1s,border-color .2s}
+.row:active{transform:scale(.985)}
+.row.present{border-color:#bfe9d6;background:linear-gradient(90deg,#fff 60%,var(--green-bg))}
+.avatar{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:19px}
+.av-kg{background:var(--kg-bg);color:var(--kg)} .av-pri{background:var(--pri-bg);color:var(--pri)} .av-mid{background:var(--mid-bg);color:var(--mid)}
+.row .info{flex:1;min-width:0}
+.row .name{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
+.badge{flex:0 0 auto;font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:4px}
+.b-present{background:var(--green-bg);color:var(--green)}
+.b-absent{background:var(--red-bg);color:var(--red)}
+.b-pending{background:var(--surface-2);color:var(--muted)}
+.b-kg{background:var(--kg-bg);color:var(--kg)} .b-pri{background:var(--pri-bg);color:var(--pri)} .b-mid{background:var(--mid-bg);color:var(--mid)}
+
+.empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);border-radius:var(--radius);border:2px dashed var(--line)}
+.empty .big{font-size:44px;margin-bottom:8px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+
+.banner{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;border-radius:22px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.banner::before{content:'';position:absolute;left:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(244,183,63,.18)}
+.banner h3{margin:0 0 6px;font-size:21px;font-weight:900;position:relative}
+.banner p{margin:0 0 16px;color:#cdeadb;position:relative;line-height:1.6}
+.banner .btn{position:relative}
+.banner.done{background:linear-gradient(135deg,#0f7a51,#12a36a)}
+.banner.done p{color:#d7f5e8}
+
+/* FAB */
+.fab{position:fixed;left:max(16px,calc(50% - 324px));bottom:calc(92px + var(--safe-b));z-index:25;width:62px;height:62px;border-radius:50%;background:linear-gradient(145deg,#1fc483,var(--green));color:#fff;box-shadow:0 12px 28px rgba(18,163,106,.45);display:grid;place-items:center}
+.fab:active{transform:scale(.92)}
+/* start button inside the header */
+.hdr-start{margin-top:12px;width:100%;height:50px;border-radius:14px;background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy);font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(244,183,63,.35)}
+.hdr-start:active{transform:scale(.98)}
+.hdr-hint{margin-top:8px;text-align:center;color:#bfe3d2;font-size:12.5px}
+
+/* bottom nav */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(8px + var(--safe-b))}
+.nav-inner{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nav button{height:60px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-weight:800;font-size:13.5px}
+.nav button.active{background:var(--navy);color:#fff}
+
+/* ranking table */
+.table-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--navy);color:#fff;font-weight:800;font-size:13.5px;padding:12px 8px;text-align:right}
+thead th:first-child{text-align:center;width:52px}
+tbody td{padding:12px 8px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody td:first-child{text-align:center}
+td .nm{font-weight:800;line-height:1.3}
+td .cnt{color:var(--muted);font-size:12.5px;font-weight:700}
+.rank{width:34px;height:34px;border-radius:11px;display:inline-grid;place-items:center;font-weight:900;background:var(--surface-2)}
+.r1{background:linear-gradient(145deg,#ffe08a,#f4b73f);color:#6b4a00}
+.r2{background:linear-gradient(145deg,#eef1f6,#c5ccd8);color:#424b5c}
+.r3{background:linear-gradient(145deg,#f6d2b3,#d58c56);color:#5d3315}
+tr.top1{background:#fffaeb}
+.days-pill{display:inline-block;min-width:38px;text-align:center;font-weight:900;padding:4px 8px;border-radius:10px;background:var(--green-bg);color:var(--green)}
+
+/* podium */
+.podium-wrap{background:radial-gradient(500px 260px at 50% 0%,#1f9a68 0%,transparent 70%),linear-gradient(180deg,var(--navy),#08392a);border-radius:26px;padding:22px 12px 0;margin-bottom:18px;color:#fff;position:relative;overflow:hidden}
+.podium-wrap h3{text-align:center;margin:0;font-size:24px;font-weight:900}
+.podium-wrap p.s{text-align:center;color:#bfe3d2;margin:4px 0 18px;font-size:14px}
+.podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;position:relative;z-index:2}
+.pod{text-align:center;animation:rise .8s ease both}
+.pod:nth-child(1){animation-delay:.25s}.pod:nth-child(2){animation-delay:.05s}.pod:nth-child(3){animation-delay:.45s}
+.pod .crown{font-size:30px;height:36px}
+.pod .pav{width:62px;height:62px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:900;color:var(--navy);border:3px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.pod.p1 .pav{width:76px;height:76px;font-size:30px}
+.pav.pav1{background:linear-gradient(145deg,#ffe08a,#f4b73f)}
+.pav.pav2{background:linear-gradient(145deg,#f3f5f9,#c5ccd8)}
+.pav.pav3{background:linear-gradient(145deg,#f6d2b3,#d58c56)}
+.pod .pn{font-weight:800;font-size:14px;line-height:1.3;min-height:36px;padding:0 2px;word-break:break-word}
+.pod .pd{display:inline-block;margin:4px 0 8px;background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:800}
+.pod .block{border-radius:14px 14px 0 0;display:grid;place-items:center;font-size:34px;font-weight:900}
+.pod.p1 .block{height:130px;background:linear-gradient(180deg,#f4b73f,#c98a12);color:#fff7df}
+.pod.p2 .block{height:96px;background:linear-gradient(180deg,#c5ccd8,#8c95a6);color:#fff}
+.pod.p3 .block{height:72px;background:linear-gradient(180deg,#d58c56,#a35a26);color:#fff}
+.pod.empty-pod .pav{background:rgba(255,255,255,.12);color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.35);border-style:dashed}
+.pod.empty-pod .pn,.pod.empty-pod .pd{opacity:.6}
+.pod.empty-pod .block{opacity:.45}
+.podium-wrap.final{box-shadow:0 0 0 3px var(--gold),0 18px 40px rgba(8,57,42,.35)}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:1}
+.confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;opacity:.9;animation:fall linear infinite}
+
+/* tracking */
+.grid40{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:12px}
+.cell{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13.5px;background:var(--surface-2);color:var(--muted);border:1.5px solid var(--line)}
+.c-p{background:var(--green);color:#fff;border-color:var(--green)}
+.cell.editable{cursor:pointer;font-family:inherit;padding:0;transition:transform .08s}
+.cell.editable:active{transform:scale(.88)}
+.edit-hint{text-align:center;color:var(--muted);font-size:13px;font-weight:700;margin:10px 0 0}
+.c-a{background:var(--red-bg);color:var(--red);border-color:#f5c6c6}
+.c-t{background:var(--amber-bg);color:var(--amber);border-color:#f3d48f}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:13px;color:var(--muted);font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stat-box{background:var(--surface-2);border-radius:14px;padding:12px 6px;text-align:center}
+.stat-box b{display:block;font-size:24px;font-weight:900}
+.stat-box small{color:var(--muted);font-weight:700;font-size:12.5px}
+.sb-g b{color:var(--green)} .sb-r b{color:var(--red)} .sb-n b{color:var(--navy-2)}
+.ring{height:10px;background:var(--surface-2);border-radius:99px;margin-top:12px;overflow:hidden}
+.ring i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#3ccf91);border-radius:99px}
+.kv{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.kv span{background:var(--surface-2);border-radius:10px;padding:6px 10px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.kv span b{color:var(--ink)}
+.kv a{color:var(--navy-2);text-decoration:none}
+
+/* modal */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(9,18,36,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .12s}
+.modal{width:100%;max-width:420px;max-height:calc(100vh - 32px);overflow-y:auto;background:var(--surface);border-radius:26px;padding:22px 18px 18px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:pop .15s ease-out}
+/* attendance dialog: no animation at all, big thumb-friendly button */
+.overlay.fast,.overlay.fast .modal{animation:none}
+.q-name{font-size:22px!important;line-height:1.35;margin-top:2px!important}
+.q-sub{margin-bottom:14px!important}
+.q-actions{grid-template-columns:2fr 1fr;margin-top:6px}
+.q-yes{height:68px;font-size:22px;border-radius:18px}
+button{touch-action:manipulation}
+.row.flash{animation:flash .7s ease-out}
+@keyframes flash{0%{background:#bff0d8;transform:scale(1.02)}100%{transform:none}}
+.modal.wide{max-width:520px}
+.modal h3{margin:0 0 6px;font-size:21px;font-weight:900;text-align:center}
+.modal .msub{text-align:center;color:var(--muted);margin:0 0 16px;line-height:1.6}
+.modal .big-avatar{width:76px;height:76px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;font-size:32px;font-weight:900}
+.actions{display:grid;gap:10px;margin-top:16px}
+.actions.two{grid-template-columns:1fr 1fr}
+.btn-xl{height:60px;font-size:19px;border-radius:16px}
+.manage{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.manage button{font-size:14px;font-weight:800;color:var(--muted);padding:8px 10px;border-radius:10px}
+.manage button:active{background:var(--surface-2)}
+.manage button.danger{color:var(--red)}
+.manage span{width:1px;height:18px;background:var(--line)}
+.check-anim{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;animation:pop .35s cubic-bezier(.2,.9,.3,1.5)}
+.cat-preview{margin-top:8px;font-size:14px;font-weight:700;color:var(--muted);min-height:22px}
+
+/* menu sheet */
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:14px;font-weight:800;text-align:right;background:var(--surface-2);margin-bottom:8px}
+.menu-item:active{background:var(--line)}
+.menu-item .mi{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#fff}
+.menu-item.danger{color:var(--red)}
+.menu-item.danger .mi{background:var(--red-bg)}
+
+/* toast */
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:200;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:drop .3s;max-width:calc(100vw - 32px);text-align:center}
+.toast.ok{background:var(--green)} .toast.bad{background:var(--red)}
+
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes drop{from{opacity:0;transform:translate(-50%,-16px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes fall{to{transform:translateY(420px) rotate(540deg)}}
+@media (max-width:380px){
+  .cat-head h3{font-size:22px}
+  thead th,tbody td{padding:10px 5px;font-size:13.5px}
+  .grid40{gap:5px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="hidden">
+  <form class="login-card" id="loginForm" autocomplete="on" novalidate>
+    <div class="logo"><span>40</span></div>
+    <h1>تحدّي رجال الفجر</h1>
+    <p class="sub">منظومة متابعة حضور المتسابقين</p>
+    <div class="field">
+      <label for="lgEmail">البريد الإلكتروني</label>
+      <input class="input" id="lgEmail" type="email" inputmode="email" autocomplete="username" dir="ltr" placeholder="name@example.com">
+    </div>
+    <div class="field">
+      <label for="lgCode">الرمز</label>
+      <div class="pw-wrap">
+        <input class="input" id="lgCode" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••">
+        <button type="button" class="pw-eye" id="pwEye" aria-label="إظهار الرمز">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="err" id="lgErr"></div>
+    <button class="btn btn-primary btn-block btn-xl" type="submit">تسجيل الدخول</button>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="mini-logo">40</div>
+        <div><b>تحدّي رجال الفجر</b><small id="hdrStatus">—</small></div>
+      </div>
+      <span id="sync" class="sync ok">متزامن</span>      <button class="icon-btn" id="menuBtn" aria-label="القائمة">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+    <div id="hdrStartWrap" class="hidden">
+      <button class="hdr-start" id="hdrStart">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
+        ابدأ المسابقة
+      </button>
+      <div class="hdr-hint">أضف المتسابقين بزر <b>+</b> ثم ابدأ — مدة المسابقة 40 يوماً</div>
+    </div>
+    <div id="hdrProgress" class="hidden">
+      <div class="progress"><i id="progBar"></i></div>
+      <div class="progress-label"><span id="progA"></span><span id="progB"></span></div>
+    </div>
+  </header>
+
+  <main id="view" class="page"></main>
+
+  <button class="fab hidden" id="fab" aria-label="إضافة متسابق" title="إضافة متسابق">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <button data-tab="attendance">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        الحضور
+      </button>
+      <button data-tab="ranking">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>
+        المراتب
+      </button>
+      <button data-tab="tracking">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        المتابعة
+      </button>
+    </div>
+  </nav>
+</div>
+
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+(function(){
+'use strict';
+
+/* ================= Config ================= */
+const STORE_KEY  = 'rijalalfjr_cache_v2';   // local copy of the shared data (works offline)
+const OUTBOX_KEY = 'rijalalfjr_outbox_v2';  // changes not yet confirmed by the server
+const VER_KEY    = 'rijalalfjr_ver_v3';     // server version last seen
+const POLL_MS    = 10000;
+const TOKEN_KEY  = 'rijalalfjr_token_v2';
+const UI_KEY     = 'rijalalfjr_ui_v1';
+const TOTAL_DAYS = 40;
+
+const CATS = {
+  kg:  { key:'kg',  label:'بستان',   emoji:'🌱' },
+  pri: { key:'pri', label:'ابتدائي', emoji:'📘' },
+  mid: { key:'mid', label:'إعدادي',  emoji:'🎓' }
+};
+const CAT_ORDER = ['kg','pri','mid'];
+const catOf = age => age < 7 ? 'kg' : (age <= 12 ? 'pri' : 'mid');
+
+/* ================= Storage ================= */
+const blank = () => ({ contestants:[], startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} });
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && Array.isArray(s.contestants)) return Object.assign(blank(), s);
+  }catch(e){}
+  return blank();
+}
+let S = load();
+const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const lsSet = (k,v) => { try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
+let token = lsGet(TOKEN_KEY);
+// token format: "<expiry base36>.<signature>" — read the expiry locally
+const tokenExp = t => { const e = parseInt(String(t||'').split('.')[0], 36); return isFinite(e) ? e : 0; };
+if (token && tokenExp(token) < Date.now()) { token = null; lsSet(TOKEN_KEY, null); }
+let outbox = (() => { try{ return JSON.parse(lsGet(OUTBOX_KEY)) || []; }catch(e){ return []; } })();
+let serverVer = lsGet(VER_KEY);   // last server version this device has seen
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); }
+  catch(e){ toast('تعذّر الحفظ على هذا الجهاز','bad'); }
+}
+
+/* ---- Operations: the only way data changes. Applied locally at once, then sent to the server. ---- */
+function applyOp(s, op){
+  s = Object.assign(blank(), s, { attendance: Object.assign({}, s.attendance), contestants: s.contestants.slice() });
+  switch (op.t){
+    case 'upsert': {
+      const i = s.contestants.findIndex(c => c.id === op.c.id);
+      if (i >= 0) s.contestants[i] = Object.assign({}, op.c); else s.contestants.push(Object.assign({}, op.c));
+      break;
+    }
+    case 'del':
+      s.contestants = s.contestants.filter(c => c.id !== op.id);
+      Object.keys(s.attendance).forEach(d => s.attendance[d] = s.attendance[d].filter(x => x !== op.id));
+      break;
+    case 'mark': {
+      const arr = (s.attendance[op.d] || []).filter(x => x !== op.id);
+      if (op.v) arr.push(op.id);
+      s.attendance[op.d] = arr;
+      break;
+    }
+    case 'start': Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
+    case 'end':   Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
+    case 'reset': Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
+    case 'import': s = Object.assign(blank(), JSON.parse(JSON.stringify(op.data))); break;
+  }
+  return s;
+}
+// every change is applied here at once (instant UI), queued, then sent to the shared server
+function commit(op){ S = applyOp(S, op); outbox.push(op); save(); setSync(); flush(); }
+let needRender = false;
+
+/* ---- Shared server sync (all judges see the same data) ---- */
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({ cache:'no-store' }, opts, {
+    headers: Object.assign({ 'Content-Type':'application/json' }, token ? { Authorization:'Bearer '+token } : {})
+  }));
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && token && path !== '/api/session'){ forceLogout(); }
+  if (!r.ok){ const e = new Error(j.error || ('http_'+r.status)); e.code = j.error; e.status = r.status; throw e; }
+  return j;
+}
+let flushing = false, flushSeq = 0, retryTimer = null, lastErr = null;
+async function flush(){
+  if (flushing || !outbox.length || !token) return;
+  flushing = true;
+  const batch = outbox.slice(0, 100);
+  try{
+    await api('/api/state', { method:'POST', body: JSON.stringify({ ops: batch }) });
+    outbox.splice(0, batch.length); flushSeq++; lastErr = null; save();
+    flushing = false; setSync();
+    if (outbox.length) flush();
+  }catch(e){
+    flushing = false; lastErr = e; setSync();
+    if (e.status !== 401){ clearTimeout(retryTimer); retryTimer = setTimeout(flush, 5000); }
+  }
+}
+// stable signature so a server copy in a different order is not seen as a change
+function sig(s){
+  const att = {};
+  Object.keys(s.attendance || {}).forEach(d => { if ((s.attendance[d]||[]).length) att[d] = s.attendance[d].slice().sort(); });
+  const cs = s.contestants.map(c => [c.id, c.name, c.age]).sort((a,b) => a[0] < b[0] ? -1 : 1);
+  return JSON.stringify([cs, s.startDate, !!s.ended, s.endDay||null, att]);
+}
+let pulling = false, migrated = false;
+async function pull(){
+  if (!token || pulling) return;
+  pulling = true;
+  const seq = flushSeq;
+  try{
+    const r = await api('/api/state' + (serverVer !== null && !outbox.length ? '?v=' + encodeURIComponent(serverVer) : ''));
+    lastErr = null;
+    if (r.same){ pulling = false; setSync(); return; }               // nothing changed: 1 cheap request
+    if (seq !== flushSeq || flushing){ pulling = false; return; }   // a write landed mid-read; next poll is accurate
+    const server = Object.assign(blank(), r.data);
+    // first connection: server empty but this device has data from the offline version → upload it once
+    if (!migrated && !server.contestants.length && !server.startDate && S.contestants.length && !outbox.length){
+      migrated = true; pulling = false;
+      commit({ t:'import', data: JSON.parse(JSON.stringify(S)) });
+      toast('تم رفع بيانات هذا الجهاز ليراها جميع الحكام ✓','ok');
+      return;
+    }
+    let ns = server;
+    ns.contestants.sort((a,b) => (a.createdAt - b.createdAt));
+    for (const op of outbox) ns = applyOp(ns, op);
+    const changed = sig(ns) !== sig(S);
+    S = ns; serverVer = String(r.ver); lsSet(VER_KEY, serverVer); save(); setSync();
+    if (changed) softRender();
+  }catch(e){ lastErr = e; setSync(); }
+  pulling = false;
+}
+function softRender(){
+  if (document.querySelector('.overlay')){ needRender = true; return; }
+  if (!$('#app').classList.contains('hidden')) render();
+}
+function setSync(){
+  const el = document.getElementById('sync'); if (!el) return;
+  let cls = 'ok', txt = 'متزامن';
+  if (lastErr && lastErr.code === 'db_not_configured'){ cls = 'bad'; txt = 'قاعدة البيانات غير مربوطة'; }
+  else if (lastErr){ cls = 'bad'; txt = outbox.length ? `غير متصل · ${outbox.length} بانتظار الإرسال` : 'غير متصل'; }
+  else if (outbox.length){ cls = 'wait'; txt = 'جارٍ الحفظ…'; }
+  el.className = 'sync ' + cls; el.textContent = txt;
+}
+function forceLogout(){
+  token = null; lsSet(TOKEN_KEY, null); closeModal(); $('#lgCode').value = '';
+  showLogin(); $('#lgErr').textContent = 'انتهت صلاحية الجلسة، الرجاء تسجيل الدخول مجدداً';
+}
+// ask the browser to keep this site's storage (offline copy + unsent changes)
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+function loadUI(){ try{ return JSON.parse(localStorage.getItem(UI_KEY))||{}; }catch(e){ return {}; } }
+function saveUI(){ try{ localStorage.setItem(UI_KEY, JSON.stringify({tab:UI.tab, filter:UI.filter})); }catch(e){} }
+
+/* ================= Date helpers ================= */
+const pad = n => String(n).padStart(2,'0');
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function toUTC(str){ const [y,m,d]=str.split('-').map(Number); return Date.UTC(y,m-1,d); }
+function diffDays(a,b){ return Math.round((toUTC(b)-toUTC(a))/864e5); }
+// raw (unclamped) day number of today relative to start
+function rawDay(){ return S.startDate ? diffDays(S.startDate, todayStr()) + 1 : 0; }
+// last day that is open/visible in the competition
+function curDay(){
+  if (!S.startDate) return 0;
+  if (S.ended) return S.endDay || 1;
+  return Math.max(1, Math.min(TOTAL_DAYS, rawDay()));
+}
+// a day is "closed" (absence becomes final) once it has passed or competition ended
+function isClosed(d){ return S.ended || d < rawDay(); }
+function dayDate(n){
+  if (!S.startDate) return '';
+  const t = new Date(toUTC(S.startDate) + (n-1)*864e5);
+  return t.toLocaleDateString('ar', { weekday:'long', day:'numeric', month:'long', timeZone:'UTC' });
+}
+const started = () => !!S.startDate;
+
+/* ================= Data helpers ================= */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase()
+  .replace(/[ً-ْـ]/g,'')   // diacritics & tatweel
+  .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').trim();
+const byId = id => S.contestants.find(c => c.id === id);
+const presentSet = d => new Set(S.attendance[d] || []);
+const isPresent = (id,d) => (S.attendance[d]||[]).includes(id);
+function presentCount(id){
+  const last = curDay(); let n = 0;
+  for (let d=1; d<=last; d++) if (isPresent(id,d)) n++;
+  return n;
+}
+function absentCount(id){
+  const last = curDay(); let n = 0;
+  for (let d=1; d<=last; d++) if (!isPresent(id,d) && isClosed(d)) n++;
+  return n;
+}
+function setPresent(id, d, val){ commit({ t:'mark', id, d, v: !!val }); }
+function ranked(){
+  const list = S.contestants.map(c => ({ c, n: presentCount(c.id) }))
+    .sort((a,b) => b.n - a.n || a.c.name.localeCompare(b.c.name,'ar'));
+  let prev = null, rank = 0;
+  list.forEach((r,i) => { if (r.n !== prev){ rank = i+1; prev = r.n; } r.rank = rank; });
+  return list;
+}
+const initial = name => (String(name).trim()[0] || '؟');
+
+/* ================= UI state ================= */
+const ui0 = loadUI();
+const UI = { tab: ui0.tab || 'attendance', filter: ui0.filter || 'all', q:'', day: null, tq:'', tfilter:'all', rfilter:'all' };
+const $ = sel => document.querySelector(sel);
+const view = $('#view');
+
+/* ================= Toast & Modal ================= */
+let toastTimer;
+function toast(msg, type){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' '+type : '');
+  t.textContent = msg; document.body.appendChild(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.remove(), 2200);
+}
+function closeModal(){
+  document.querySelectorAll('.overlay').forEach(o=>o.remove()); document.body.style.overflow='';
+  if (needRender){ needRender = false; setTimeout(() => { if (!document.querySelector('.overlay')) render(); }, 0); }
+}
+function openModal(html, opts={}){
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  if (opts.fast) ov.classList.add('fast');
+  ov.innerHTML = `<div class="modal ${opts.wide?'wide':''}" role="dialog" aria-modal="true">${html}</div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) closeModal(); });
+  document.body.appendChild(ov); document.body.style.overflow='hidden';
+  return ov.querySelector('.modal');
+}
+function confirmBox({title, msg, ok='تأكيد', okCls='btn-primary', icon='⚠️'}){
+  return new Promise(res => {
+    const m = openModal(`
+      <div style="font-size:44px;text-align:center;margin-bottom:6px">${icon}</div>
+      <h3>${title}</h3><p class="msub">${msg}</p>
+      <div class="actions two">
+        <button class="btn ${okCls} btn-xl" data-a="ok">${ok}</button>
+        <button class="btn btn-ghost btn-xl" data-a="no">إلغاء</button>
+      </div>`);
+    m.addEventListener('click', e => {
+      const a = e.target.closest('[data-a]'); if (!a) return;
+      closeModal(); res(a.dataset.a === 'ok');
+    });
+  });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ================= Auth ================= */
+function isAuthed(){ return !!token; }
+function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); }
+function showApp(){ $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); setSync(); render(); }
+$('#pwEye').addEventListener('click', () => { const i=$('#lgCode'); i.type = i.type==='password' ? 'text' : 'password'; });
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('[type=submit]'), err = $('#lgErr');
+  const email = $('#lgEmail').value.trim().toLowerCase(), code = $('#lgCode').value.trim();
+  if (!email || !code){ err.textContent = 'أدخل البريد والرمز'; return; }
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق…'; err.textContent = '';
+  try{
+    const r = await api('/api/login', { method:'POST', body: JSON.stringify({ email, code }) });
+    token = r.token; lsSet(TOKEN_KEY, token);
+    await pull(); showApp(); flush(); toast('أهلاً بك 👋 — الدخول محفوظ لمدة 50 يوماً','ok');
+  }catch(ex){
+    err.textContent = ex.status === 401 ? 'البريد أو الرمز غير صحيح'
+      : ex.code === 'not_configured' ? 'لم تُضبط بيانات الدخول على الخادم (APP_EMAIL / APP_CODE)'
+      : 'تعذّر الاتصال بالخادم، تحقق من الإنترنت';
+    const card = $('.login-card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  }
+  btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+});
+
+/* ================= Shell render ================= */
+function renderHeader(){
+  const st = $('#hdrStatus'), pr = $('#hdrProgress');
+  $('#hdrStartWrap').classList.toggle('hidden', started());
+  if (!started()){ st.textContent = 'لم تبدأ المسابقة بعد'; pr.classList.add('hidden'); return; }
+  const d = curDay();
+  st.textContent = S.ended ? `انتهت المسابقة — ${d} يوم` : `اليوم ${d} من ${TOTAL_DAYS}`;
+  pr.classList.remove('hidden');
+  $('#progBar').style.width = (d/TOTAL_DAYS*100)+'%';
+  $('#progA').textContent = S.ended ? 'المسابقة منتهية 🏁' : `متبقٍ ${TOTAL_DAYS-d} يوم`;
+  $('#progB').textContent = Math.round(d/TOTAL_DAYS*100)+'%';
+}
+function render(){
+  // keep the search box focused if a background sync re-renders while typing
+  const ae = document.activeElement, focusId = ae && ae.tagName === 'INPUT' && ae.id ? ae.id : null;
+  const caret = focusId ? ae.selectionStart : null;
+  renderPage();
+  if (focusId){ const el = document.getElementById(focusId); if (el && el !== document.activeElement){ el.focus(); try{ el.setSelectionRange(caret, caret); }catch(e){} } }
+}
+function renderPage(){
+  if (UI.day === null || UI.day > curDay() || UI.day < 1) UI.day = curDay();
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === UI.tab));
+  $('#fab').classList.toggle('hidden', UI.tab !== 'attendance');
+  renderHeader();
+  ({ attendance: renderAttendance, ranking: renderRanking, tracking: renderTracking })[UI.tab]();
+}
+document.querySelector('.nav').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  UI.tab = b.dataset.tab; saveUI(); render(); window.scrollTo({top:0});
+});
+
+/* ================= Shared bits ================= */
+const searchSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+function chipsHtml(active, attr, extra = ''){
+  const counts = { all:S.contestants.length, kg:0, pri:0, mid:0 };
+  S.contestants.forEach(c => counts[catOf(c.age)]++);
+  const items = [['all','الكل']].concat(CAT_ORDER.map(k => [k, CATS[k].label]));
+  return `<div class="chips">${items.map(([k,l]) =>
+    `<button class="chip ${active===k?'active':''}" ${attr}="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}${extra}</div>`;
+}
+function filterList(q, cat){
+  const nq = norm(q);
+  return S.contestants.filter(c =>
+    (cat === 'all' || catOf(c.age) === cat) &&
+    (!nq || norm(c.name).includes(nq))
+  ).sort((a,b) => a.name.localeCompare(b.name,'ar'));
+}
+// keep focus/caret in search when re-rendering
+function bindSearch(id, key, rerender){
+  const inp = document.getElementById(id); if (!inp) return;
+  inp.addEventListener('input', () => {
+    UI[key] = inp.value;
+    const pos = inp.selectionStart;
+    rerender();
+    const again = document.getElementById(id);
+    if (again){ again.focus(); try{ again.setSelectionRange(pos,pos); }catch(e){} }
+  });
+}
+
+/* ================= Page: Attendance ================= */
+function renderAttendance(){
+  let html = `<div class="page-title"><h2>الحضور</h2></div>`;
+
+  if (S.ended){
+    html += `<div class="banner done"><h3>🏁 انتهت المسابقة</h3>
+      <p>شاهد منصة التكريم في صفحة المراتب. وما زال بإمكانك تصحيح الحضور للأيام السابقة.</p>
+      <div class="actions two" style="margin-top:0"><button class="btn btn-gold" data-go="ranking">🏆 منصة التكريم</button>
+      <button class="btn btn-ghost" id="restartBtn">♻️ إعادة المسابقة</button></div></div>`;
+  } else if (rawDay() > TOTAL_DAYS){
+    html += `<div class="banner"><h3>⏰ اكتملت الأيام الـ ${TOTAL_DAYS}</h3>
+      <p>انتهت مدة المسابقة. اضغط لإنهائها وإعلان الفائزين.</p>
+      <button class="btn btn-gold btn-block" id="endBtn2">إنهاء المسابقة</button></div>`;
+  }
+
+  if (started()){
+    const cd = curDay(), today = S.ended ? -1 : Math.min(rawDay(), TOTAL_DAYS);
+    const pills = [];
+    for (let d=1; d<=TOTAL_DAYS; d++){
+      pills.push(`<button class="day-pill ${d===UI.day?'active':''} ${d===today?'today':''}" data-day="${d}" ${d>cd?'disabled':''}>
+        <small>يوم</small>${d}</button>`);
+    }
+    const isToday = UI.day === today;
+    html += `<div class="day-head"><span class="lbl">${isToday?'📍 اليوم الحالي':'📅 يوم سابق'} — يوم ${UI.day}</span><span class="date">${dayDate(UI.day)}</span></div>
+      <div class="day-strip" id="dayStrip">${pills.join('')}</div>`;
+  }
+
+  if (!S.contestants.length){
+    html += `<div class="empty"><div class="big">👥</div><b>لا يوجد متسابقون بعد</b>اضغط «إضافة متسابق» للبدء</div>`;
+    view.innerHTML = html; bindAttendance(); return;
+  }
+
+  html += `<div class="search">${searchSvg}<input class="input" id="attQ" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(UI.q)}"></div>`;
+  const ps = started() ? presentSet(UI.day) : new Set();
+  const closed = started() && isClosed(UI.day);
+  // "not attended" filter: view-only, hides names already marked present for the selected day
+  let toggle = '';
+  if (started()){
+    const missing = filterList('', UI.filter).filter(c => !ps.has(c.id)).length;
+    const isTodaySel = !S.ended && UI.day === Math.min(rawDay(), TOTAL_DAYS);
+    toggle = `<button class="absent-toggle ${UI.absentOnly?'on':''}" id="absentBtn">
+      ${UI.absentOnly ? '✕ عرض الجميع' : `⏳ لم يحضر ${isTodaySel ? 'اليوم' : 'في يوم ' + UI.day}`}
+      <span class="n">${missing}</span></button>`;
+  }
+  html += chipsHtml(UI.filter, 'data-filter', toggle);
+
+  let list = filterList(UI.q, UI.filter);
+  const absentMode = started() && UI.absentOnly;
+  if (absentMode) list = list.filter(c => !ps.has(c.id));
+  const cats = UI.filter === 'all' ? CAT_ORDER : [UI.filter];
+  let any = false;
+
+  cats.forEach(k => {
+    const all = S.contestants.filter(c => catOf(c.age) === k);
+    const items = list.filter(c => catOf(c.age) === k);
+    if (!items.length && (UI.q || UI.filter === 'all' || absentMode)) return;
+    any = true;
+    const pc = all.filter(c => ps.has(c.id)).length;
+    html += `<section class="cat cat-${k}">
+      <div class="cat-head"><span class="emoji">${CATS[k].emoji}</span><h3>${CATS[k].label}</h3>
+        ${started() ? `<span class="stat">${pc} / ${all.length}<small>حاضر</small></span>` : `<span class="stat">${all.length}<small>متسابق</small></span>`}
+      </div><div class="list">`;
+    if (!items.length) html += `<div class="empty" style="padding:22px">لا يوجد متسابقون في هذه الفئة</div>`;
+    items.forEach(c => {
+      const p = ps.has(c.id);
+      let badge = '';
+      if (started()){
+        badge = p ? `<span class="badge b-present">✓ حاضر</span>`
+          : closed ? `<span class="badge b-absent">غائب</span>` : `<span class="badge b-pending">لم يُسجّل</span>`;
+      }
+      html += `<button class="row ${p?'present':''}" data-id="${c.id}">
+        <span class="avatar av-${k}">${esc(initial(c.name))}</span>
+        <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${c.age} سنة</div></span>${badge}</button>`;
+    });
+    html += `</div></section>`;
+  });
+  if (!any) html += absentMode && !UI.q
+    ? `<div class="empty"><div class="big">🎉</div><b>حضر الجميع في هذا اليوم</b>لا يوجد متسابق غائب${UI.filter !== 'all' ? ' في هذه الفئة' : ''}</div>`
+    : `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b>جرّب اسماً آخر</div>`;
+
+  view.innerHTML = html;
+  bindAttendance();
+}
+function bindAttendance(){
+  const rb = $('#restartBtn'); if (rb) rb.onclick = newCompetition;
+  const eb = $('#endBtn2'); if (eb) eb.onclick = endCompetition;
+  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { UI.tab = b.dataset.go; saveUI(); render(); });
+  const strip = $('#dayStrip');
+  if (strip){
+    strip.onclick = e => { const p = e.target.closest('[data-day]'); if (!p || p.disabled) return; UI.day = +p.dataset.day; renderAttendance(); };
+    const act = strip.querySelector('.active'); if (act) act.scrollIntoView({inline:'center', block:'nearest'});
+  }
+  view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; saveUI(); renderAttendance(); });
+  const ab = $('#absentBtn'); if (ab) ab.onclick = () => { UI.absentOnly = !UI.absentOnly; renderAttendance(); };
+  view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => markDialog(r.dataset.id));
+  bindSearch('attQ','q', renderAttendance);
+}
+
+function markDialog(id){
+  const c = byId(id); if (!c) return;
+  const k = catOf(c.age);
+  const manage = (m) => m.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'edit') contestantForm(c);
+    else if (a.dataset.a === 'del') deleteContestant(c);
+  });
+  if (!started()){
+    const m0 = openModal(`<div class="big-avatar av-${k}">${esc(initial(c.name))}</div><h3>${esc(c.name)}</h3>
+      <p class="msub">${CATS[k].label} · ${c.age} سنة<br>يجب بدء المسابقة أولاً قبل تسجيل الحضور.</p>
+      <div class="actions"><button class="btn btn-ghost btn-xl" data-x>حسناً</button></div>${manageLinks}`);
+    m0.querySelector('[data-x]').onclick = closeModal; manage(m0);
+    return;
+  }
+  const d = UI.day, p = isPresent(id,d);
+  // fast dialog: opens instantly, big "حضور" button, closes the moment it is tapped
+  const m = openModal(`
+    <h3 class="q-name">${esc(c.name)}</h3>
+    <p class="msub q-sub">${CATS[k].label} · ${c.age} سنة · <b>يوم ${d}</b></p>
+    ${p ? `<div class="badge b-present" style="display:flex;justify-content:center;padding:10px">✓ مسجّل حضوره لهذا اليوم</div>
+      <div class="actions q-actions"><button class="btn btn-ghost btn-xl" data-a="close">إغلاق</button>
+      <button class="btn btn-ghost btn-xl" data-a="undo" style="color:var(--red)">تراجع</button></div>`
+      : `<div class="actions q-actions"><button class="btn btn-green q-yes" data-a="yes">✓ حضور</button>
+      <button class="btn btn-ghost btn-xl" data-a="close">إلغاء</button></div>`}
+    ${manageLinks}`, { fast:true });
+  manage(m);
+  m.addEventListener('click', e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.dataset.a === 'yes'){
+      setPresent(id, d, true);
+      try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
+      closeModal(); renderAttendance(); renderHeader(); flashRow(id);
+      toast('✓ ' + c.name.split(' ')[0], 'ok');
+    } else if (a.dataset.a === 'undo'){
+      setPresent(id, d, false); closeModal(); renderAttendance(); toast('تم التراجع');
+    } else if (a.dataset.a === 'close') closeModal();
+  });
+}
+// brief highlight on the row that was just marked, so the judge sees it without waiting
+function flashRow(id){
+  const r = view.querySelector(`.row[data-id="${id}"]`);
+  if (r){ r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 700); }
+}
+
+/* ================= Add / Edit contestant ================= */
+function contestantForm(existing){
+  const c = existing || { name:'', age:'' };
+  const m = openModal(`
+    <h3>${existing ? 'تعديل بيانات متسابق' : 'إضافة متسابق جديد'}</h3>
+    <p class="msub">الفئة تُحدَّد تلقائياً حسب العمر</p>
+    <form id="cForm" novalidate>
+      <div class="field"><label>الاسم الثلاثي</label><input class="input" id="fName" value="${esc(c.name)}" placeholder="مثال: محمد أحمد علي" autocomplete="off"></div>
+      <div class="field"><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="25" value="${esc(c.age)}" placeholder="بالسنوات">
+        <div class="cat-preview" id="fCat"></div></div>
+      <div class="err" id="fErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${existing?'حفظ':'إضافة'}</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  const age = m.querySelector('#fAge'), prev = m.querySelector('#fCat');
+  const upd = () => { const a = parseInt(age.value,10); if (a>0){ const k=catOf(a); prev.innerHTML = `الفئة: <span class="badge b-${k}">${CATS[k].emoji} ${CATS[k].label}</span>`; } else prev.textContent=''; };
+  age.addEventListener('input', upd); upd();
+  m.querySelector('[data-x]').onclick = closeModal;
+  if (!existing) setTimeout(() => m.querySelector('#fName').focus(), 80);
+  m.querySelector('#cForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const err = m.querySelector('#fErr');
+    const name = m.querySelector('#fName').value.replace(/\s+/g,' ').trim();
+    const a = parseInt(age.value,10);
+    if (name.split(' ').length < 3) return err.textContent = 'الرجاء إدخال الاسم الثلاثي كاملاً';
+    if (!(a >= 2 && a <= 25)) return err.textContent = 'العمر يجب أن يكون بين 2 و 25';
+    const dup = S.contestants.find(x => norm(x.name) === norm(name) && (!existing || x.id !== existing.id));
+    if (dup) return err.textContent = 'هذا الاسم مسجّل مسبقاً';
+    if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:a }) }); toast('تم حفظ التعديلات','ok'); }
+    else { commit({ t:'upsert', c:{ id:uid(), name, age:a, createdAt:Date.now() } }); toast(`تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}`,'ok'); }
+    closeModal(); render();
+  });
+}
+$('#fab').onclick = () => contestantForm();
+$('#hdrStart').onclick = () => startCompetition();
+// expose the sticky header height so the category filter can pin right under it
+(function(){
+  const tb = document.querySelector('.topbar');
+  const setH = () => document.documentElement.style.setProperty('--hdr-h', tb.offsetHeight + 'px');
+  if (window.ResizeObserver) new ResizeObserver(setH).observe(tb); else window.addEventListener('resize', setH);
+  setH();
+})();
+
+/* ================= Competition lifecycle ================= */
+async function startCompetition(){
+  if (!S.contestants.length){
+    const go = await confirmBox({ title:'لا يوجد متسابقون', msg:'لم تُضف أي متسابق بعد. هل تريد بدء المسابقة على أي حال؟', ok:'ابدأ', icon:'🤔' });
+    if (!go) return;
+  } else {
+    const go = await confirmBox({ title:'ابدأ المسابقة', msg:`سيبدأ اليوم الأول اليوم (${new Date().toLocaleDateString('ar',{day:'numeric',month:'long'})}) وتستمر ${TOTAL_DAYS} يوماً.`, ok:'ابدأ الآن', okCls:'btn-gold', icon:'🚀' });
+    if (!go) return;
+  }
+  commit({ t:'start', date: todayStr() }); UI.day = 1; render(); toast('انطلقت المسابقة! بالتوفيق 🎉','ok');
+}
+async function endCompetition(){
+  closeModal();
+  const ok = await confirmBox({ title:'هل تريد إنهاء المسابقة؟', msg:'سيتم اعتماد النتائج الحالية وإنشاء منصة التكريم لأول 3 مراتب. لن يُسجَّل حضور لأيام جديدة بعد الإنهاء.', ok:'نعم، إنهاء', okCls:'btn-red', icon:'🏁' });
+  if (!ok) return;
+  commit({ t:'end', endDay: curDay(), endedAt: Date.now() });
+  UI.tab = 'ranking'; saveUI(); render(); window.scrollTo({top:0});
+  toast('انتهت المسابقة — مبروك للفائزين 🏆','ok');
+}
+async function newCompetition(){
+  closeModal();
+  const days = Object.values(S.attendance).reduce((n,a) => n + a.length, 0);
+  const ok = await confirmBox({ title:'إعادة المسابقة؟',
+    msg:`<b style="color:var(--red)">سيُحذف:</b> كل سجلات الحضور (${days} تسجيل) والمراتب ومنصة التكريم.<br>
+      <b style="color:var(--green)">يبقى محفوظاً:</b> أسماء المتسابقين (${S.contestants.length}) وبياناتهم.<br>
+      <small>لا يمكن التراجع — يُنصح بحفظ نسخة احتياطية من القائمة أولاً.</small>`,
+    ok:'نعم، إعادة', okCls:'btn-red', icon:'♻️' });
+  if (!ok) return;
+  commit({ t:'reset' }); UI.day = null; UI.tab = 'attendance'; saveUI(); render(); window.scrollTo({top:0});
+  toast('تمت إعادة المسابقة — الأسماء محفوظة ✓','ok');
+}
+
+/* ================= Page: Ranking ================= */
+function renderRanking(){
+  let html = `<div class="page-title"><h2>المراتب</h2></div>`;
+  const all = ranked();
+  if (!all.length){
+    view.innerHTML = html + `<div class="empty"><div class="big">🏆</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; return;
+  }
+  html += chipsHtml(UI.rfilter, 'data-rf');
+
+  // ranks are recalculated inside the selected category
+  const rows = UI.rfilter === 'all' ? all : all.filter(r => catOf(r.c.age) === UI.rfilter);
+  let prev = null;
+  rows.forEach((r,i) => { if (r.n !== prev){ r.rank = i+1; prev = r.n; } else r.rank = rows[i-1].rank; });
+
+  // podium: always visible, live top 3 (only contestants with at least one day)
+  const top = rows.filter(r => r.n > 0).slice(0,3);
+  const order = [top[1], top[0], top[2]];
+  const scope = UI.rfilter === 'all' ? 'جميع الفئات' : 'فئة ' + CATS[UI.rfilter].label;
+  let conf = '';
+  if (S.ended){
+    const colors = ['#f4b73f','#ffffff','#3ccf91','#ec6aa0','#3a86ff','#ffd877'];
+    for (let i=0;i<36;i++) conf += `<i style="left:${Math.random()*100}%;background:${colors[i%colors.length]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*3}s;transform:rotate(${Math.random()*360}deg)"></i>`;
+  }
+  html += `<div class="podium-wrap ${S.ended?'final':''}"><div class="confetti">${conf}</div>
+    <h3>${S.ended ? '🏆 منصة التكريم' : '🏅 المتصدرون الآن'}</h3>
+    <p class="s">${S.ended ? `الفائزون في ${scope} — ${S.endDay} يوم` : started() ? `${scope} · تتحدّث مباشرة مع كل تسجيل حضور` : `${scope} · تبدأ المنافسة بعد بدء المسابقة`}</p>
+    <div class="podium">${order.map((r,i) => {
+      const pos = [2,1,3][i];
+      if (!r) return `<div class="pod p${pos} empty-pod"><div class="crown"></div><div class="pav">؟</div>
+        <div class="pn">—</div><div class="pd">بانتظار متسابق</div><div class="block">${pos}</div></div>`;
+      const rk = Math.min(r.rank,3);
+      return `<div class="pod p${pos}"><div class="crown">${rk===1?'👑':rk===2?'🥈':'🥉'}</div>
+        <div class="pav pav${rk}">${esc(initial(r.c.name))}</div>
+        <div class="pn">${esc(r.c.name)}</div>
+        <div class="pd">${r.n} يوم حضور</div>
+        <div class="block">${r.rank}</div></div>`;
+    }).join('')}</div></div>`;
+  html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th><th>العمر</th><th>الفئة</th></tr></thead><tbody>`;
+  rows.forEach(r => {
+    const k = catOf(r.c.age), rc = r.rank<=3 ? 'r'+r.rank : '';
+    html += `<tr class="${r.rank===1 && r.n>0?'top1':''}"><td><span class="rank ${r.n>0?rc:''}">${r.rank}</span></td>
+      <td><div class="nm">${esc(r.c.name)}</div><div class="cnt"><span class="days-pill">${r.n}</span> يوم حضور</div></td>
+      <td>${r.c.age}</td><td><span class="badge b-${k}">${CATS[k].label}</span></td></tr>`;
+  });
+  if (!rows.length) html += `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون في هذه الفئة</td></tr>`;
+  html += `</tbody></table></div>`;
+  if (!started()) html += `<p style="text-align:center;color:var(--muted);margin-top:14px">ستظهر المراتب بعد بدء المسابقة وتسجيل الحضور.</p>`;
+  view.innerHTML = html;
+  view.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.rfilter = b.dataset.rf; renderRanking(); });
+}
+
+/* ================= Page: Tracking ================= */
+function renderTracking(){
+  let html = `<div class="page-title"><h2>جدول المتابعة</h2></div>`;
+  if (!S.contestants.length){
+    view.innerHTML = html + `<div class="empty"><div class="big">📋</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; return;
+  }
+  html += `<div class="search">${searchSvg}<input class="input" id="trQ" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(UI.tq)}"></div>`;
+  html += chipsHtml(UI.tfilter, 'data-tf');
+  const list = filterList(UI.tq, UI.tfilter);
+  html += `<div class="list">`;
+  list.forEach(c => {
+    const k = catOf(c.age), p = presentCount(c.id), a = absentCount(c.id);
+    html += `<button class="row" data-id="${c.id}"><span class="avatar av-${k}">${esc(initial(c.name))}</span>
+      <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${CATS[k].label} · ${c.age} سنة</div></span>
+      ${started()?`<span class="badge b-present">${p} ✓</span><span class="badge b-absent">${a} ✗</span>`:''}</button>`;
+  });
+  if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
+  html += `</div>`;
+  view.innerHTML = html;
+  view.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { UI.tfilter = b.dataset.tf; renderTracking(); });
+  view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => trackDialog(r.dataset.id));
+  bindSearch('trQ','tq', renderTracking);
+}
+function trackDialog(id){
+  const c = byId(id); if (!c) return;
+  const k = catOf(c.age), cd = curDay();
+  const p = presentCount(id), a = absentCount(id);
+  const done = p + a, pct = done ? Math.round(p/done*100) : 0;
+  let cells = '';
+  for (let d=1; d<=TOTAL_DAYS; d++){
+    let cls = '';
+    if (started() && d <= cd){
+      if (isPresent(id,d)) cls = 'c-p'; else if (isClosed(d)) cls = 'c-a'; else cls = 'c-t';
+      // past days and today can be corrected
+      cells += `<button type="button" class="cell editable ${cls}" data-day="${d}" title="${dayDate(d)}">${d}</button>`;
+    } else {
+      cells += `<div class="cell ${cls}">${d}</div>`;
+    }
+  }
+  const m = openModal(`
+    <div class="big-avatar av-${k}">${esc(initial(c.name))}</div>
+    <h3>${esc(c.name)}</h3>
+    <div class="kv" style="justify-content:center">
+      <span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>    </div>
+    ${started() ? `
+    <div class="stats3">
+      <div class="stat-box sb-g"><b>${p}</b><small>أيام الحضور</small></div>
+      <div class="stat-box sb-r"><b>${a}</b><small>أيام الغياب</small></div>
+      <div class="stat-box sb-n"><b>${pct}%</b><small>نسبة الالتزام</small></div>
+    </div>
+    <div class="ring"><i style="width:${pct}%"></i></div>` : `<p class="msub" style="margin-top:14px">لم تبدأ المسابقة بعد.</p>`}
+    <div class="grid40">${cells}</div>
+    ${started() ? `<p class="edit-hint">✏️ اضغط على أي يوم لتعديل حضوره</p>` : ''}
+    <div class="legend"><span><i style="background:var(--green)"></i>حاضر</span><span><i style="background:var(--red-bg);border:1.5px solid #f5c6c6"></i>غائب</span>
+      <span><i style="background:var(--amber-bg);border:1.5px solid #f3d48f"></i>اليوم (لم يُسجّل)</span><span><i style="background:var(--surface-2);border:1.5px solid var(--line)"></i>قادم</span></div>
+    <div class="actions two">
+      <button class="btn btn-ghost" data-a="edit">✏️ تعديل</button>
+      <button class="btn btn-ghost" data-a="del" style="color:var(--red)">🗑️ حذف</button>
+    </div>
+    <div class="actions"><button class="btn btn-primary" data-a="close">إغلاق</button></div>`, { wide:true });
+  m.addEventListener('click', async e => {
+    const cell = e.target.closest('.cell.editable');
+    if (cell){ dayEditDialog(id, +cell.dataset.day); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'close') closeModal();
+    else if (b.dataset.a === 'edit') contestantForm(c);
+    else if (b.dataset.a === 'del') deleteContestant(c);
+  });
+}
+// Correct one day's attendance for one contestant (forgotten or mistaken entry).
+// Uses the same "mark" operation as the attendance page — nothing else in the data changes.
+function dayEditDialog(id, d){
+  const c = byId(id); if (!c) return;
+  const p = isPresent(id, d);
+  const status = p ? '<span class="badge b-present">✓ حاضر</span>'
+    : isClosed(d) ? '<span class="badge b-absent">غائب</span>' : '<span class="badge b-pending">لم يُسجّل</span>';
+  const m = openModal(`
+    <h3 class="q-name">${esc(c.name)}</h3>
+    <p class="msub q-sub"><b>يوم ${d}</b> — ${dayDate(d)}<br>الحالة الآن: ${status}</p>
+    <div class="actions q-actions">
+      ${p ? `<button class="btn btn-red btn-xl" data-a="off">إلغاء الحضور</button>`
+          : `<button class="btn btn-green q-yes" data-a="on">✓ تسجيل حضور</button>`}
+      <button class="btn btn-ghost btn-xl" data-a="back">رجوع</button>
+    </div>`, { fast:true });
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'on' || b.dataset.a === 'off'){
+      const v = b.dataset.a === 'on';
+      setPresent(id, d, v);
+      needRender = true;   // refresh the page behind (counts) when the dialog closes
+      try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
+      toast(v ? `✓ سُجّل حضور ${c.name.split(' ')[0]} يوم ${d}` : `أُلغي حضور ${c.name.split(' ')[0]} يوم ${d}`, v ? 'ok' : undefined);
+    }
+    trackDialog(id);   // back to the contestant's table (updated)
+  });
+}
+async function deleteContestant(c){
+  closeModal();
+  const n = presentCount(c.id);
+  const ok = await confirmBox({ title:'حذف المتسابق؟',
+    msg:`سيتم حذف «<b>${esc(c.name)}</b>» من المسابقة نهائياً${n ? ` مع سجلات حضوره (${n} يوم)` : ''}.`,
+    ok:'حذف', okCls:'btn-red', icon:'🗑️' });
+  if (!ok) return;
+  commit({ t:'del', id: c.id }); render(); toast(`تم حذف ${c.name.split(' ')[0]}`);
+}
+// small edit/delete links shown at the bottom of the attendance dialog
+const manageLinks = `<div class="manage"><button type="button" data-a="edit">✏️ تعديل البيانات</button><span></span>
+  <button type="button" data-a="del" class="danger">🗑️ حذف المتسابق</button></div>`;
+
+/* ================= Menu ================= */
+$('#menuBtn').onclick = () => {
+  const items = [];
+  if (!started()) items.push(['start','🚀','ابدأ المسابقة','']);
+  if (started() && !S.ended) items.push(['end','🏁','إنهاء المسابقة','danger']);
+  if (started()) items.push(['new','♻️','إعادة المسابقة (الأسماء تبقى)','danger']);
+  items.push(['add','➕','إضافة متسابق','']);
+  items.push(['export','💾','حفظ نسخة احتياطية','']);
+  items.push(['import','📂','استعادة نسخة احتياطية','']);
+  items.push(['logout','🚪','تسجيل الخروج','']);
+  const m = openModal(`<h3>القائمة</h3><p class="msub">${S.contestants.length} متسابق${started()?` · اليوم ${curDay()} من ${TOTAL_DAYS}`:''}</p>
+    ${items.map(([a,i,l,c]) => `<button class="menu-item ${c}" data-m="${a}"><span class="mi">${i}</span>${l}</button>`).join('')}
+    <button class="btn btn-ghost btn-block" data-m="close" style="margin-top:4px">إغلاق</button>
+    <p class="msub" style="margin:12px 0 0;font-size:13px">👥 البيانات مشتركة بين جميع الحكام وتتحدّث تلقائياً</p>
+    ${tokenExp(token) ? `<p class="msub" style="margin:4px 0 0;font-size:13px">🔒 الدخول محفوظ حتى ${new Date(tokenExp(token)).toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric'})}</p>` : ''}`);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    const a = b.dataset.m;
+    if (a === 'close') closeModal();
+    else if (a === 'start'){ closeModal(); startCompetition(); }
+    else if (a === 'end') endCompetition();
+    else if (a === 'new') newCompetition();
+    else if (a === 'add'){ closeModal(); contestantForm(); }
+    else if (a === 'export') exportData();
+    else if (a === 'import'){ closeModal(); $('#importFile').click(); }
+    else if (a === 'logout') logout();
+  });
+};
+function exportData(){
+  const blob = new Blob([JSON.stringify({ app:'rijalalfjr', version:1, exportedAt:new Date().toISOString(), data:S }, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `rijalalfjr-backup-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  closeModal(); toast('تم حفظ النسخة الاحتياطية','ok');
+}
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    const d = j && j.data ? j.data : j;
+    if (!d || !Array.isArray(d.contestants)) throw 0;
+    const ok = await confirmBox({ title:'استعادة نسخة احتياطية', msg:`ستُستبدل البيانات الحالية ببيانات النسخة (${d.contestants.length} متسابق).`, ok:'استعادة', icon:'📂' });
+    if (!ok) return;
+    commit({ t:'import', data: Object.assign(blank(), d) }); UI.day = null; render(); toast('تمت الاستعادة بنجاح','ok');
+  }catch(err){ toast('الملف غير صالح','bad'); }
+});
+
+/* ================= Day rollover ================= */
+// If the app stays open past midnight, move to the new day automatically.
+let lastDate = todayStr();
+setInterval(() => {
+  const t = todayStr();
+  if (t !== lastDate){ lastDate = t; UI.day = null; if (!$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) render(); }
+}, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDate){ lastDate = todayStr(); UI.day = null; if (isAuthed()) render(); } });
+
+/* ================= Logout ================= */
+async function logout(){
+  closeModal();
+  if (outbox.length){
+    await flush();
+    if (outbox.length){
+      const ok = await confirmBox({ title:'تغييرات لم تُرسل', msg:`يوجد ${outbox.length} تسجيل لم يصل إلى الخادم بعد بسبب الاتصال. إن خرجت الآن قد يضيع. هل تريد الخروج؟`, ok:'خروج', okCls:'btn-red' });
+      if (!ok) return;
+    }
+  }
+  token = null; outbox = []; lsSet(TOKEN_KEY, null); save();
+  try{ await fetch('/api/session', { method:'DELETE' }); }catch(e){}
+  $('#lgCode').value = ''; $('#lgErr').textContent = ''; showLogin();
+}
+
+/* ================= Live sync ================= */
+setInterval(() => { if (token && !document.hidden){ flush(); pull(); } }, POLL_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token){ flush(); pull(); } });
+window.addEventListener('online', () => { if (token){ flush(); pull(); } });
+
+/* ================= Boot ================= */
+(async function boot(){
+  if (isAuthed()){ showApp(); flush(); pull(); return; }
+  // no local token (e.g. Safari cleared storage) → try restoring from the 50-day cookie
+  try{
+    const r = await api('/api/session');
+    token = r.token; lsSet(TOKEN_KEY, token);
+    showApp(); flush(); pull();
+  }catch(e){ showLogin(); }
+})();
+})();
+</script>
+</body>
+</html>

@@ -4,19 +4,20 @@ import { pipeline } from '../lib/db.js';
 /*
   Redis layout (prefix rf:) — designed to keep command usage low (free tier):
     rf:c     HASH  contestantId -> JSON {id,name,age,createdAt}
-    rf:meta  HASH  startDate, ended ("1"/"0"), endDay, endedAt
+    rf:meta  HASH  startDate, ended ("1"/"0"), endDay, endedAt, days (competition length)
     rf:att   HASH  "<day>:<contestantId>" -> "1"   (present on that day)
     rf:ver   INT   bumped on every write
   A poll with no changes costs 1 command (GET rf:ver).
   Absence is never stored: not present on a closed day = absent.
 */
-const DAYS = 40;
+const MAX_DAYS = 365;      // upper bound for any competition length
+const DEFAULT_DAYS = 30;   // used until the judges choose a length from the menu
 const C = 'rf:c', M = 'rf:meta', AT = 'rf:att', V = 'rf:ver';
 
 const isId = (s) => typeof s === 'string' && /^[a-z0-9]{4,40}$/i.test(s);
-const isDay = (d) => Number.isInteger(d) && d >= 1 && d <= DAYS;
+const isDay = (d) => Number.isInteger(d) && d >= 1 && d <= MAX_DAYS;
 const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
-const allDaysOf = (id) => Array.from({ length: DAYS }, (_, i) => `${i + 1}:${id}`);
+const allDaysOf = (id) => Array.from({ length: MAX_DAYS }, (_, i) => `${i + 1}:${id}`);
 
 function cleanC(c) {
   if (!c || !isId(c.id)) return null;
@@ -44,8 +45,11 @@ function cmdsFor(op) {
     case 'end':
       if (!isDay(op.endDay)) return null;
       return [['HSET', M, 'ended', '1', 'endDay', String(op.endDay), 'endedAt', String(Number(op.endedAt) || Date.now())]];
-    case 'reset':
-      return [['DEL', M, AT]];
+    case 'days':
+      if (!isDay(op.n)) return null;
+      return [['HSET', M, 'days', String(op.n)]];
+    case 'reset': // keeps the chosen competition length
+      return [['DEL', AT], ['HDEL', M, 'startDate', 'ended', 'endDay', 'endedAt']];
     case 'import': {
       const d = op.data;
       if (!d || !Array.isArray(d.contestants) || d.contestants.length > 3000) return null;
@@ -53,13 +57,15 @@ function cmdsFor(op) {
       const ids = new Set(cs.map((c) => c.id));
       const cmds = [['DEL', C, M, AT]];
       if (cs.length) cmds.push(['HSET', C, ...cs.flatMap((c) => [c.id, JSON.stringify(c)])]);
+      const nd = parseInt(d.days, 10);
+      if (isDay(nd)) cmds.push(['HSET', M, 'days', String(nd)]);
       if (isDate(d.startDate)) {
         const ed = parseInt(d.endDay, 10);
         cmds.push(['HSET', M, 'startDate', d.startDate, 'ended', d.ended ? '1' : '0',
           'endDay', isDay(ed) ? String(ed) : '', 'endedAt', d.endedAt ? String(Number(d.endedAt) || '') : '']);
       }
       const fields = [];
-      for (let day = 1; day <= DAYS; day++) {
+      for (let day = 1; day <= MAX_DAYS; day++) {
         for (const id of (d.attendance && d.attendance[day]) || []) if (ids.has(id)) fields.push(`${day}:${id}`, '1');
       }
       if (fields.length) cmds.push(['HSET', AT, ...fields]);
@@ -97,6 +103,7 @@ export async function GET(req) {
       ver: Number(ver || 0),
       data: {
         contestants,
+        days: Number(m.days) || DEFAULT_DAYS,
         startDate: m.startDate || null,
         ended: m.ended === '1',
         endDay: m.endDay ? Number(m.endDay) : null,

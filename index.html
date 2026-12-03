@@ -287,7 +287,7 @@ button{touch-action:manipulation}
 <!-- ============ LOGIN ============ -->
 <section id="login" class="hidden">
   <form class="login-card" id="loginForm" autocomplete="on" novalidate>
-    <div class="logo"><span>40</span></div>
+    <div class="logo"><span class="days-num">30</span></div>
     <h1>تحدّي رجال الفجر</h1>
     <p class="sub">منظومة متابعة حضور المتسابقين</p>
     <div class="field">
@@ -313,7 +313,7 @@ button{touch-action:manipulation}
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        <div class="mini-logo">40</div>
+        <div class="mini-logo days-num">30</div>
         <div><b>تحدّي رجال الفجر</b><small id="hdrStatus">—</small></div>
       </div>
       <span id="sync" class="sync ok">متزامن</span>      <button class="icon-btn" id="menuBtn" aria-label="القائمة">
@@ -325,7 +325,7 @@ button{touch-action:manipulation}
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>
         ابدأ المسابقة
       </button>
-      <div class="hdr-hint">أضف المتسابقين بزر <b>+</b> ثم ابدأ — مدة المسابقة 40 يوماً</div>
+      <div class="hdr-hint">أضف المتسابقين بزر <b>+</b> ثم ابدأ — مدة المسابقة <span class="days-num">30</span> يوماً</div>
     </div>
     <div id="hdrProgress" class="hidden">
       <div class="progress"><i id="progBar"></i></div>
@@ -370,7 +370,9 @@ const VER_KEY    = 'rijalalfjr_ver_v3';     // server version last seen
 const POLL_MS    = 10000;
 const TOKEN_KEY  = 'rijalalfjr_token_v2';
 const UI_KEY     = 'rijalalfjr_ui_v1';
-const TOTAL_DAYS = 40;
+const DEFAULT_DAYS = 30;   // until the judges choose a length from the menu (shared via the server)
+const MAX_DAYS = 365;
+const totalDays = () => S.days || DEFAULT_DAYS;
 
 const CATS = {
   kg:  { key:'kg',  label:'بستان',   emoji:'🌱' },
@@ -381,7 +383,7 @@ const CAT_ORDER = ['kg','pri','mid'];
 const catOf = age => age < 7 ? 'kg' : (age <= 12 ? 'pri' : 'mid');
 
 /* ================= Storage ================= */
-const blank = () => ({ contestants:[], startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} });
+const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} });
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -390,6 +392,7 @@ function load(){
   return blank();
 }
 let S = load();
+document.querySelectorAll('.days-num').forEach(el => el.textContent = totalDays());
 const lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const lsSet = (k,v) => { try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} };
 let token = lsGet(TOKEN_KEY);
@@ -424,6 +427,7 @@ function applyOp(s, op){
     }
     case 'start': Object.assign(s, { startDate: op.date, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
     case 'end':   Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
+    case 'days':  s.days = op.n; break;
     case 'reset': Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} }); break;
     case 'import': s = Object.assign(blank(), JSON.parse(JSON.stringify(op.data))); break;
   }
@@ -463,7 +467,7 @@ function sig(s){
   const att = {};
   Object.keys(s.attendance || {}).forEach(d => { if ((s.attendance[d]||[]).length) att[d] = s.attendance[d].slice().sort(); });
   const cs = s.contestants.map(c => [c.id, c.name, c.age]).sort((a,b) => a[0] < b[0] ? -1 : 1);
-  return JSON.stringify([cs, s.startDate, !!s.ended, s.endDay||null, att]);
+  return JSON.stringify([cs, s.days||null, s.startDate, !!s.ended, s.endDay||null, att]);
 }
 let pulling = false, migrated = false;
 async function pull(){
@@ -524,7 +528,7 @@ function rawDay(){ return S.startDate ? diffDays(S.startDate, todayStr()) + 1 : 
 function curDay(){
   if (!S.startDate) return 0;
   if (S.ended) return S.endDay || 1;
-  return Math.max(1, Math.min(TOTAL_DAYS, rawDay()));
+  return Math.max(1, Math.min(totalDays(), rawDay()));
 }
 // a day is "closed" (absence becomes final) once it has passed or competition ended
 function isClosed(d){ return S.ended || d < rawDay(); }
@@ -637,14 +641,15 @@ $('#loginForm').addEventListener('submit', async e => {
 /* ================= Shell render ================= */
 function renderHeader(){
   const st = $('#hdrStatus'), pr = $('#hdrProgress');
+  document.querySelectorAll('.days-num').forEach(el => el.textContent = totalDays());
   $('#hdrStartWrap').classList.toggle('hidden', started());
   if (!started()){ st.textContent = 'لم تبدأ المسابقة بعد'; pr.classList.add('hidden'); return; }
   const d = curDay();
-  st.textContent = S.ended ? `انتهت المسابقة — ${d} يوم` : `اليوم ${d} من ${TOTAL_DAYS}`;
+  st.textContent = S.ended ? `انتهت المسابقة — ${d} يوم` : `اليوم ${d} من ${totalDays()}`;
   pr.classList.remove('hidden');
-  $('#progBar').style.width = (d/TOTAL_DAYS*100)+'%';
-  $('#progA').textContent = S.ended ? 'المسابقة منتهية 🏁' : `متبقٍ ${TOTAL_DAYS-d} يوم`;
-  $('#progB').textContent = Math.round(d/TOTAL_DAYS*100)+'%';
+  $('#progBar').style.width = (d/totalDays()*100)+'%';
+  $('#progA').textContent = S.ended ? 'المسابقة منتهية 🏁' : `متبقٍ ${totalDays()-d} يوم`;
+  $('#progB').textContent = Math.round(d/totalDays()*100)+'%';
 }
 function render(){
   // keep the search box focused if a background sync re-renders while typing
@@ -702,16 +707,16 @@ function renderAttendance(){
       <p>شاهد منصة التكريم في صفحة المراتب. وما زال بإمكانك تصحيح الحضور للأيام السابقة.</p>
       <div class="actions two" style="margin-top:0"><button class="btn btn-gold" data-go="ranking">🏆 منصة التكريم</button>
       <button class="btn btn-ghost" id="restartBtn">♻️ إعادة المسابقة</button></div></div>`;
-  } else if (rawDay() > TOTAL_DAYS){
-    html += `<div class="banner"><h3>⏰ اكتملت الأيام الـ ${TOTAL_DAYS}</h3>
+  } else if (rawDay() > totalDays()){
+    html += `<div class="banner"><h3>⏰ اكتملت الأيام الـ ${totalDays()}</h3>
       <p>انتهت مدة المسابقة. اضغط لإنهائها وإعلان الفائزين.</p>
       <button class="btn btn-gold btn-block" id="endBtn2">إنهاء المسابقة</button></div>`;
   }
 
   if (started()){
-    const cd = curDay(), today = S.ended ? -1 : Math.min(rawDay(), TOTAL_DAYS);
+    const cd = curDay(), today = S.ended ? -1 : Math.min(rawDay(), totalDays());
     const pills = [];
-    for (let d=1; d<=TOTAL_DAYS; d++){
+    for (let d=1; d<=totalDays(); d++){
       pills.push(`<button class="day-pill ${d===UI.day?'active':''} ${d===today?'today':''}" data-day="${d}" ${d>cd?'disabled':''}>
         <small>يوم</small>${d}</button>`);
     }
@@ -732,7 +737,7 @@ function renderAttendance(){
   let toggle = '';
   if (started()){
     const missing = filterList('', UI.filter).filter(c => !ps.has(c.id)).length;
-    const isTodaySel = !S.ended && UI.day === Math.min(rawDay(), TOTAL_DAYS);
+    const isTodaySel = !S.ended && UI.day === Math.min(rawDay(), totalDays());
     toggle = `<button class="absent-toggle ${UI.absentOnly?'on':''}" id="absentBtn">
       ${UI.absentOnly ? '✕ عرض الجميع' : `⏳ لم يحضر ${isTodaySel ? 'اليوم' : 'في يوم ' + UI.day}`}
       <span class="n">${missing}</span></button>`;
@@ -869,6 +874,36 @@ function contestantForm(existing){
     closeModal(); render();
   });
 }
+/* ================= Competition length (shared by all judges) ================= */
+function daysForm(){
+  const min = started() ? curDay() : 1;            // can't shrink below a day that has already begun
+  const m = openModal(`
+    <h3>عدد أيام المسابقة</h3>
+    <p class="msub">${started() ? `المسابقة في اليوم ${curDay()} — لا يمكن أن تكون المدة أقل من ذلك` : 'يمكن تغييره في أي وقت قبل البدء أو أثناء المسابقة'}</p>
+    <form id="dForm" novalidate>
+      <div class="field"><label>المدة بالأيام</label>
+        <input class="input" id="fDays" type="number" inputmode="numeric" min="${min}" max="${MAX_DAYS}" value="${totalDays()}"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px">
+        ${[5,7,10,14,30,40].filter(n => n >= min).map(n => `<button type="button" class="btn btn-ghost" data-n="${n}" style="padding:8px 14px">${n}</button>`).join('')}
+      </div>
+      <div class="err" id="dErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">حفظ</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  const inp = m.querySelector('#fDays');
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { inp.value = b.dataset.n; });
+  setTimeout(() => { inp.focus(); inp.select(); }, 80);
+  m.querySelector('#dForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = parseInt(inp.value, 10), err = m.querySelector('#dErr');
+    if (!(n >= 1 && n <= MAX_DAYS)) return err.textContent = `أدخل عدداً بين 1 و ${MAX_DAYS}`;
+    if (n < min) return err.textContent = `المسابقة وصلت إلى اليوم ${min}، فلا يمكن أن تكون المدة أقل منه`;
+    if (n !== totalDays()) commit({ t:'days', n });
+    closeModal(); render(); toast(`مدة المسابقة: ${n} يوماً ✓`,'ok');
+  });
+}
+
 $('#fab').onclick = () => contestantForm();
 $('#hdrStart').onclick = () => startCompetition();
 // expose the sticky header height so the category filter can pin right under it
@@ -885,7 +920,7 @@ async function startCompetition(){
     const go = await confirmBox({ title:'لا يوجد متسابقون', msg:'لم تُضف أي متسابق بعد. هل تريد بدء المسابقة على أي حال؟', ok:'ابدأ', icon:'🤔' });
     if (!go) return;
   } else {
-    const go = await confirmBox({ title:'ابدأ المسابقة', msg:`سيبدأ اليوم الأول اليوم (${new Date().toLocaleDateString('ar',{day:'numeric',month:'long'})}) وتستمر ${TOTAL_DAYS} يوماً.`, ok:'ابدأ الآن', okCls:'btn-gold', icon:'🚀' });
+    const go = await confirmBox({ title:'ابدأ المسابقة', msg:`سيبدأ اليوم الأول اليوم (${new Date().toLocaleDateString('ar',{day:'numeric',month:'long'})}) وتستمر ${totalDays()} يوماً.`, ok:'ابدأ الآن', okCls:'btn-gold', icon:'🚀' });
     if (!go) return;
   }
   commit({ t:'start', date: todayStr() }); UI.day = 1; render(); toast('انطلقت المسابقة! بالتوفيق 🎉','ok');
@@ -991,7 +1026,7 @@ function trackDialog(id){
   const p = presentCount(id), a = absentCount(id);
   const done = p + a, pct = done ? Math.round(p/done*100) : 0;
   let cells = '';
-  for (let d=1; d<=TOTAL_DAYS; d++){
+  for (let d=1; d<=totalDays(); d++){
     let cls = '';
     if (started() && d <= cd){
       if (isPresent(id,d)) cls = 'c-p'; else if (isClosed(d)) cls = 'c-a'; else cls = 'c-t';
@@ -1077,12 +1112,13 @@ $('#menuBtn').onclick = () => {
   if (!started()) items.push(['start','🚀','ابدأ المسابقة','']);
   if (started() && !S.ended) items.push(['end','🏁','إنهاء المسابقة','danger']);
   if (started()) items.push(['new','♻️','إعادة المسابقة (الأسماء تبقى)','danger']);
+  items.push(['days','📅',`عدد أيام المسابقة: ${totalDays()} يوماً`,'']);
   items.push(['add','➕','إضافة متسابق','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
   items.push(['logout','🚪','تسجيل الخروج','']);
-  const m = openModal(`<h3>القائمة</h3><p class="msub">${S.contestants.length} متسابق${started()?` · اليوم ${curDay()} من ${TOTAL_DAYS}`:''}</p>
+  const m = openModal(`<h3>القائمة</h3><p class="msub">${S.contestants.length} متسابق${started()?` · اليوم ${curDay()} من ${totalDays()}`:''}</p>
     ${items.map(([a,i,l,c]) => `<button class="menu-item ${c}" data-m="${a}"><span class="mi">${i}</span>${l}</button>`).join('')}
     <button class="btn btn-ghost btn-block" data-m="close" style="margin-top:4px">إغلاق</button>
     <p class="msub" style="margin:12px 0 0;font-size:13px">👥 البيانات مشتركة بين جميع الحكام وتتحدّث تلقائياً</p>
@@ -1095,6 +1131,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'end') endCompetition();
     else if (a === 'new') newCompetition();
     else if (a === 'add'){ closeModal(); contestantForm(); }
+    else if (a === 'days'){ closeModal(); daysForm(); }
     else if (a === 'pdf'){ closeModal(); exportPdf(); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
@@ -1126,14 +1163,14 @@ async function exportPdf(){
 
     const W = 1123, H = 794, ROWS = 22;           // A4 landscape at 96dpi, rows per page
     const last = curDay();
-    const days = Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1);
+    const days = Array.from({ length: totalDays() }, (_, i) => i + 1);
     const cell = (id, d) => {
       if (!started() || d > last) return '';
       if (isPresent(id, d)) return '<b class="v">✓</b>';
       return isClosed(d) ? '<b class="x">✗</b>' : '';
     };
     const subtitle = !started() ? 'لم تبدأ المسابقة بعد'
-      : `${S.ended ? 'انتهت المسابقة' : 'اليوم ' + curDay() + ' من ' + TOTAL_DAYS} · بدأت ${new Date(toUTC(S.startDate)).toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`;
+      : `${S.ended ? 'انتهت المسابقة' : 'اليوم ' + curDay() + ' من ' + totalDays()} · بدأت ${new Date(toUTC(S.startDate)).toLocaleDateString('ar',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}`;
 
     // one continuous table: a heading row per age category, then its contestants (by name)
     const lines = [];
@@ -1151,7 +1188,7 @@ async function exportPdf(){
       pages.push(chunk);
     }
     const rowHtml = l => l.k
-      ? `<tr class="ch"><td colspan="${TOTAL_DAYS + 4}">${CATS[l.k].emoji} ${CATS[l.k].label} — ${l.count} متسابق</td></tr>`
+      ? `<tr class="ch"><td colspan="${totalDays() + 4}">${CATS[l.k].emoji} ${CATS[l.k].label} — ${l.count} متسابق</td></tr>`
       : `<tr><td>${l.n}</td><td class="n">${esc(l.c.name)}</td><td>${l.c.age}</td>${days.map(d => `<td>${cell(l.c.id, d)}</td>`).join('')}<td class="t">${presentCount(l.c.id)}</td></tr>`;
 
     box.style.cssText = 'position:fixed;left:-20000px;top:0;direction:rtl';

@@ -22,7 +22,7 @@
   --bg:#f3f5fa; --surface:#ffffff; --surface-2:#f7f8fc; --ink:#0f1b33; --muted:#6b7590; --line:#e5e9f2;
   --navy:#0b4a35; --navy-2:#13744f; --gold:#f4b73f; --gold-2:#ffd877;
   --green:#12a36a; --green-bg:#e3f7ee; --red:#e04b4b; --red-bg:#fdeaea; --amber:#d98a0b; --amber-bg:#fff4dc;
-  --kg:#ec6aa0; --kg-bg:#fde9f2; --pri:#3a86ff; --pri-bg:#e6efff; --mid:#8b5cf6; --mid-bg:#efe8ff;
+  --kg:#ec6aa0; --kg-bg:#fde9f2; --pri:#3a86ff; --pri-bg:#e6efff; --mid:#8b5cf6; --mid-bg:#efe8ff; --sec:#e07a1f; --sec-bg:#fff0e0; --adv:#0f8a7a; --adv-bg:#ddf5f1;
   --shadow:0 6px 24px rgba(15,27,51,.08); --radius:18px;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
@@ -122,13 +122,15 @@ button{cursor:pointer;border:0;background:none}
 .cat-kg .cat-head{background:linear-gradient(135deg,#f27eb0,#d94f8c)}
 .cat-pri .cat-head{background:linear-gradient(135deg,#4f95ff,#2a6be0)}
 .cat-mid .cat-head{background:linear-gradient(135deg,#9d76fb,#6f42e0)}
+.cat-sec .cat-head{background:linear-gradient(135deg,#f59a45,#d96a10)}
+.cat-adv .cat-head{background:linear-gradient(135deg,#2bb3a0,#0c7d6e)}
 
 .list{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:12px;box-shadow:var(--shadow);text-align:right;width:100%;border:1.5px solid transparent;transition:transform .1s,border-color .2s}
 .row:active{transform:scale(.985)}
 .row.present{border-color:#bfe9d6;background:linear-gradient(90deg,#fff 60%,var(--green-bg))}
 .avatar{flex:0 0 auto;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:19px}
-.av-kg{background:var(--kg-bg);color:var(--kg)} .av-pri{background:var(--pri-bg);color:var(--pri)} .av-mid{background:var(--mid-bg);color:var(--mid)}
+.av-kg{background:var(--kg-bg);color:var(--kg)} .av-pri{background:var(--pri-bg);color:var(--pri)} .av-mid{background:var(--mid-bg);color:var(--mid)} .av-sec{background:var(--sec-bg);color:var(--sec)} .av-adv{background:var(--adv-bg);color:var(--adv)}
 .row .info{flex:1;min-width:0}
 .row .name{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .meta{color:var(--muted);font-size:13.5px;margin-top:2px}
@@ -136,7 +138,7 @@ button{cursor:pointer;border:0;background:none}
 .b-present{background:var(--green-bg);color:var(--green)}
 .b-absent{background:var(--red-bg);color:var(--red)}
 .b-pending{background:var(--surface-2);color:var(--muted)}
-.b-kg{background:var(--kg-bg);color:var(--kg)} .b-pri{background:var(--pri-bg);color:var(--pri)} .b-mid{background:var(--mid-bg);color:var(--mid)}
+.b-kg{background:var(--kg-bg);color:var(--kg)} .b-pri{background:var(--pri-bg);color:var(--pri)} .b-mid{background:var(--mid-bg);color:var(--mid)} .b-sec{background:var(--sec-bg);color:var(--sec)} .b-adv{background:var(--adv-bg);color:var(--adv)}
 
 .empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);border-radius:var(--radius);border:2px dashed var(--line)}
 .empty .big{font-size:44px;margin-bottom:8px}
@@ -268,6 +270,9 @@ button{touch-action:manipulation}
 /* toast */
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:200;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.25);animation:drop .3s;max-width:calc(100vw - 32px);text-align:center}
 .toast.ok{background:var(--green)} .toast.bad{background:var(--red)}
+.unlock-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + var(--safe-b));z-index:40;display:flex;align-items:center;gap:10px;background:#b7791f;color:#fff;font-weight:800;font-size:14px;padding:8px 8px 8px 14px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.25);white-space:nowrap}
+.unlock-bar b{font-variant-numeric:tabular-nums;min-width:38px;display:inline-block;text-align:center}
+.unlock-bar button{background:rgba(255,255,255,.22);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800}
 
 @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
@@ -335,6 +340,7 @@ button{touch-action:manipulation}
 
   <main id="view" class="page"></main>
 
+  <div class="unlock-bar hidden" id="unlockBar">🔓 تعديل الأيام السابقة مفتوح <b>5:00</b><button type="button" id="unlockEnd">قفل الآن</button></div>
   <button class="fab hidden" id="fab" aria-label="إضافة متسابق" title="إضافة متسابق">
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
@@ -377,10 +383,13 @@ const totalDays = () => S.days || DEFAULT_DAYS;
 const CATS = {
   kg:  { key:'kg',  label:'بستان',   emoji:'🌱' },
   pri: { key:'pri', label:'ابتدائي', emoji:'📘' },
-  mid: { key:'mid', label:'إعدادي',  emoji:'🎓' }
+  mid: { key:'mid', label:'إعدادي',  emoji:'🎓' },
+  sec: { key:'sec', label:'ثانوية',  emoji:'🏫' },
+  adv: { key:'adv', label:'فوق ثانوي', emoji:'⭐' }
 };
-const CAT_ORDER = ['kg','pri','mid'];
-const catOf = age => age < 7 ? 'kg' : (age <= 12 ? 'pri' : 'mid');
+const CAT_ORDER = ['kg','pri','mid','sec','adv'];
+// أقل من 7 بستان · 7–12 ابتدائي · 13–15 إعدادي · 16–18 ثانوية · أكثر من 18 فوق ثانوي
+const catOf = age => age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
 
 /* ================= Storage ================= */
 const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, attendance:{} });
@@ -453,9 +462,13 @@ async function flush(){
   flushing = true;
   const batch = outbox.slice(0, 100);
   try{
-    await api('/api/state', { method:'POST', body: JSON.stringify({ ops: batch }) });
+    const res = await api('/api/state', { method:'POST', body: JSON.stringify({ ops: batch }) });
     outbox.splice(0, batch.length); flushSeq++; lastErr = null; save();
     flushing = false; setSync();
+    if (res.locked){   // a past-day change without a valid password: reload the real data from the server
+      toast('🔒 لم يُحفظ تعديل يوم سابق — يلزم إدخال كلمة السر','bad');
+      serverVer = null; pull();
+    }
     if (outbox.length) flush();
   }catch(e){
     flushing = false; lastErr = e; setSync();
@@ -558,7 +571,13 @@ function absentCount(id){
   for (let d=1; d<=last; d++) if (!isPresent(id,d) && isClosed(d)) n++;
   return n;
 }
-function setPresent(id, d, val){ commit({ t:'mark', id, d, v: !!val }); }
+// ts = when the tap happened (lets the server accept a change made offline yesterday);
+// u  = the 5-minute unlock, sent only for past days
+function setPresent(id, d, val){
+  const op = { t:'mark', id, d, v: !!val, ts: Date.now() };
+  if (isClosed(d) && unlocked()) op.u = UNLOCK.token;
+  commit(op);
+}
 function ranked(){
   const list = S.contestants.map(c => ({ c, n: presentCount(c.id) }))
     .sort((a,b) => b.n - a.n || a.c.name.localeCompare(b.c.name,'ar'));
@@ -613,6 +632,73 @@ function confirmBox({title, msg, ok='تأكيد', okCls='btn-primary', icon='⚠
   });
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ================= Past days are locked (second password APP_CODE2) =================
+   Changing attendance of a day that has passed needs the password; it then stays open
+   for 5 minutes, after which the app locks again and returns to the current day.
+   The server checks the same rule, so the lock can't be skipped. */
+let UNLOCK = null, unlockTimer = null;
+const unlocked = () => !!(UNLOCK && UNLOCK.exp > Date.now());
+function guardPast(d, fn, onCancel){
+  if (!started() || !isClosed(d) || unlocked()) return fn();
+  pastDayGate(d, fn, onCancel);
+}
+async function pastDayGate(d, fn, onCancel){
+  const go = await confirmBox({ title:'تنبيه: يوم قد مضى',
+    msg:`أنت تحاول تعديل يوم قد مضى (يوم ${d}).<br>للمتابعة يلزم إدخال كلمة السر.`, ok:'أكمل', okCls:'btn-gold', icon:'🔒' });
+  if (!go){ if (onCancel) onCancel(); return; }
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">🔑</div>
+    <h3>كلمة السر</h3><p class="msub">بعد إدخالها يمكنك تعديل الأيام السابقة لمدة 5 دقائق</p>
+    <form id="uForm" novalidate>
+      <div class="field"><input class="input" id="uCode" type="password" autocomplete="off" dir="ltr" placeholder="••••••••"></div>
+      <div class="err" id="uErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">دخول</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  const inp = m.querySelector('#uCode'), err = m.querySelector('#uErr'), btn = m.querySelector('[type=submit]');
+  setTimeout(() => inp.focus(), 80);
+  m.querySelector('[data-x]').onclick = () => { closeModal(); if (onCancel) onCancel(); };
+  m.querySelector('#uForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = inp.value.trim(); if (!code) return err.textContent = 'أدخل كلمة السر';
+    btn.disabled = true; err.textContent = '';
+    try{
+      const r = await api('/api/unlock', { method:'POST', body: JSON.stringify({ code }) });
+      startUnlock(r.unlock, r.exp);
+      closeModal(); toast('🔓 تعديل الأيام السابقة مفتوح لمدة 5 دقائق','ok');
+      fn();
+    }catch(ex){
+      btn.disabled = false;
+      err.textContent = ex.status === 403 ? 'كلمة السر غير صحيحة'
+        : ex.code === 'not_configured' ? 'كلمة السر غير مضبوطة بعد (APP_CODE2 في Vercel)'
+        : 'تعذّر التحقق — تأكد من الاتصال بالإنترنت';
+      inp.select();
+    }
+  });
+}
+function startUnlock(tok, exp){
+  // use the local clock for the countdown (the server's expiry is checked on save anyway)
+  UNLOCK = { token: tok, exp: Math.min(exp, Date.now() + 5*60*1000) };
+  clearInterval(unlockTimer);
+  unlockTimer = setInterval(tickUnlock, 1000); tickUnlock();
+}
+function tickUnlock(){
+  const bar = $('#unlockBar');
+  if (!unlocked()){ endUnlock(); return; }
+  const s = Math.ceil((UNLOCK.exp - Date.now())/1000);
+  bar.classList.remove('hidden');
+  bar.querySelector('b').textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+function endUnlock(manual){
+  const was = !!UNLOCK;
+  UNLOCK = null; clearInterval(unlockTimer); $('#unlockBar').classList.add('hidden');
+  if (!was) return;
+  closeModal(); UI.day = null;                     // back to the current day
+  if (!$('#app').classList.contains('hidden')) render();
+  toast(manual ? '🔒 تم قفل تعديل الأيام السابقة' : '🔒 انتهت مدة تعديل الأيام السابقة');
+}
+$('#unlockEnd').onclick = () => endUnlock(true);
 
 /* ================= Auth ================= */
 function isAuthed(){ return !!token; }
@@ -673,7 +759,7 @@ document.querySelector('.nav').addEventListener('click', e => {
 /* ================= Shared bits ================= */
 const searchSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
 function chipsHtml(active, attr, extra = ''){
-  const counts = { all:S.contestants.length, kg:0, pri:0, mid:0 };
+  const counts = { all:S.contestants.length }; CAT_ORDER.forEach(k => counts[k] = 0);
   S.contestants.forEach(c => counts[catOf(c.age)]++);
   const items = [['all','الكل']].concat(CAT_ORDER.map(k => [k, CATS[k].label]));
   return `<div class="chips">${items.map(([k,l]) =>
@@ -826,12 +912,14 @@ function markDialog(id){
   m.addEventListener('click', e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a === 'yes'){
-      setPresent(id, d, true);
-      try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
-      closeModal(); renderAttendance(); renderHeader(); flashRow(id);
-      toast('✓ ' + c.name.split(' ')[0], 'ok');
+      guardPast(d, () => {
+        setPresent(id, d, true);
+        try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
+        closeModal(); renderAttendance(); renderHeader(); flashRow(id);
+        toast('✓ ' + c.name.split(' ')[0], 'ok');
+      });
     } else if (a.dataset.a === 'undo'){
-      setPresent(id, d, false); closeModal(); renderAttendance(); toast('تم التراجع');
+      guardPast(d, () => { setPresent(id, d, false); closeModal(); renderAttendance(); toast('تم التراجع'); });
     } else if (a.dataset.a === 'close') closeModal();
   });
 }
@@ -849,7 +937,7 @@ function contestantForm(existing){
     <p class="msub">الفئة تُحدَّد تلقائياً حسب العمر</p>
     <form id="cForm" novalidate>
       <div class="field"><label>الاسم الثلاثي</label><input class="input" id="fName" value="${esc(c.name)}" placeholder="مثال: محمد أحمد علي" autocomplete="off"></div>
-      <div class="field"><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="25" value="${esc(c.age)}" placeholder="بالسنوات">
+      <div class="field"><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="99" value="${esc(c.age)}" placeholder="بالسنوات">
         <div class="cat-preview" id="fCat"></div></div>
       <div class="err" id="fErr"></div>
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${existing?'حفظ':'إضافة'}</button>
@@ -866,7 +954,7 @@ function contestantForm(existing){
     const name = m.querySelector('#fName').value.replace(/\s+/g,' ').trim();
     const a = parseInt(age.value,10);
     if (name.split(' ').length < 3) return err.textContent = 'الرجاء إدخال الاسم الثلاثي كاملاً';
-    if (!(a >= 2 && a <= 25)) return err.textContent = 'العمر يجب أن يكون بين 2 و 25';
+    if (!(a >= 2 && a <= 99)) return err.textContent = 'العمر يجب أن يكون بين 2 و 99';
     const dup = S.contestants.find(x => norm(x.name) === norm(name) && (!existing || x.id !== existing.id));
     if (dup) return err.textContent = 'هذا الاسم مسجّل مسبقاً';
     if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:a }) }); toast('تم حفظ التعديلات','ok'); }
@@ -1085,10 +1173,14 @@ function dayEditDialog(id, d){
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'on' || b.dataset.a === 'off'){
       const v = b.dataset.a === 'on';
-      setPresent(id, d, v);
-      needRender = true;   // refresh the page behind (counts) when the dialog closes
-      try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
-      toast(v ? `✓ سُجّل حضور ${c.name.split(' ')[0]} يوم ${d}` : `أُلغي حضور ${c.name.split(' ')[0]} يوم ${d}`, v ? 'ok' : undefined);
+      guardPast(d, () => {
+        setPresent(id, d, v);
+        needRender = true;   // refresh the page behind (counts) when the dialog closes
+        try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
+        toast(v ? `✓ سُجّل حضور ${c.name.split(' ')[0]} يوم ${d}` : `أُلغي حضور ${c.name.split(' ')[0]} يوم ${d}`, v ? 'ok' : undefined);
+        trackDialog(id);   // back to the contestant's table (updated)
+      }, () => trackDialog(id));
+      return;
     }
     trackDialog(id);   // back to the contestant's table (updated)
   });
@@ -1151,7 +1243,7 @@ function loadScript(src){
 let pdfBusy = false;
 async function exportPdf(){
   if (pdfBusy) return;
-  if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','err'); return; }
+  if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','bad'); return; }
   pdfBusy = true; toast('جارٍ تجهيز ملف PDF…');
   const box = document.createElement('div');
   try{
@@ -1234,7 +1326,7 @@ async function exportPdf(){
     pdfReady(new File([pdf.output('blob')], name, { type:'application/pdf' }));
   } catch (e){
     console.error(e);
-    toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','err');
+    toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','bad');
   } finally {
     box.remove(); pdfBusy = false;
   }
@@ -1256,7 +1348,7 @@ function pdfReady(file){
     if (a === 'close') closeModal();
     else if (a === 'share'){
       try { await navigator.share({ files:[file], title:'جدول الحضور — تحدّي رجال الفجر' }); closeModal(); }
-      catch (err){ if (err && err.name !== 'AbortError') toast('تعذّر الإرسال — جرّب التنزيل','err'); }
+      catch (err){ if (err && err.name !== 'AbortError') toast('تعذّر الإرسال — جرّب التنزيل','bad'); }
     } else if (a === 'dl'){
       const url = URL.createObjectURL(file), link = document.createElement('a');
       link.href = url; link.download = file.name;

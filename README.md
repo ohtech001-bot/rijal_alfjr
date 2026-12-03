@@ -23,6 +23,7 @@
 2. **Settings → Environment Variables**:
    - `APP_EMAIL` = بريد الدخول
    - `APP_CODE` = رمز الدخول
+   - `APP_CODE2` = كلمة سر تعديل الأيام السابقة (تفتح التعديل لمدة 5 دقائق)
 3. **Deployments** ← آخر نشر ← ⋯ ← **Redeploy**.
 
 ## الاستهلاك

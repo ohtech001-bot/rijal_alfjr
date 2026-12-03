@@ -37,8 +37,8 @@ button{cursor:pointer;border:0;background:none}
 #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
   background:radial-gradient(1200px 600px at 100% -10%,#1c8a5e 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#0f5f6b 0%,transparent 55%),var(--navy)}
 .login-card{width:100%;max-width:400px;background:rgba(255,255,255,.98);border-radius:26px;padding:32px 22px 26px;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .5s ease}
-.logo{width:84px;height:84px;margin:0 auto 14px;border-radius:24px;background:linear-gradient(145deg,var(--gold-2),var(--gold));display:grid;place-items:center;box-shadow:0 12px 30px rgba(244,183,63,.45)}
-.logo span{font-size:38px;font-weight:900;color:var(--navy)}
+.logo{width:96px;height:96px;margin:0 auto 14px;border-radius:26px;overflow:hidden;box-shadow:0 12px 30px rgba(11,74,53,.4)}
+.logo img,.brand .mini-logo img{width:100%;height:100%;display:block}
 .login-card h1{text-align:center;margin:0;font-size:28px;font-weight:900}
 .login-card p.sub{text-align:center;color:var(--muted);margin:6px 0 24px}
 .field{margin-bottom:14px}
@@ -64,7 +64,7 @@ button{cursor:pointer;border:0;background:none}
 .topbar{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 12px;border-radius:0 0 24px 24px;box-shadow:0 10px 30px rgba(8,57,42,.25)}
 .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px}
-.brand .mini-logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,var(--gold-2),var(--gold));display:grid;place-items:center;font-weight:900;color:var(--navy);font-size:18px}
+.brand .mini-logo{width:40px;height:40px;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 0 0 1.5px rgba(244,183,63,.7)}
 .brand b{font-size:20px;font-weight:900;display:block;line-height:1.1}
 .brand small{color:#bfe3d2;font-size:12.5px}
 .sync{margin-inline-start:auto;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.1);color:#d4f3e5;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
@@ -287,7 +287,7 @@ button{touch-action:manipulation}
 <!-- ============ LOGIN ============ -->
 <section id="login" class="hidden">
   <form class="login-card" id="loginForm" autocomplete="on" novalidate>
-    <div class="logo"><span class="days-num">30</span></div>
+    <div class="logo"><img src="/icons/icon-192.png" alt=""></div>
     <h1>تحدّي رجال الفجر</h1>
     <p class="sub">منظومة متابعة حضور المتسابقين</p>
     <div class="field">
@@ -313,7 +313,7 @@ button{touch-action:manipulation}
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
-        <div class="mini-logo days-num">30</div>
+        <div class="mini-logo"><img src="/icons/icon-192.png" alt=""></div>
         <div><b>تحدّي رجال الفجر</b><small id="hdrStatus">—</small></div>
       </div>
       <span id="sync" class="sync ok">متزامن</span>      <button class="icon-btn" id="menuBtn" aria-label="القائمة">

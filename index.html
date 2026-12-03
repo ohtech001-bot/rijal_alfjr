@@ -572,6 +572,7 @@ async function pull(){
     lastErr = null;
     if (sid !== ACT){ pulling = false; return; }
     if (r.same){ pulling = false; setSync(); return; }               // nothing new: 1 tiny request
+    if (r.school) applySchool(r.school);
     if (seq !== flushSeq || flushing){ pulling = false; return; }   // a write landed mid-read; next poll is accurate
     const changed = r.full || (r.ops && r.ops.length);
     BASE = r.full ? normalize(r.data) : applyOps(BASE, r.ops || []);
@@ -579,6 +580,14 @@ async function pull(){
     if (changed) softRender();
   }catch(e){ lastErr = e; setSync(); }
   pulling = false;
+}
+// the owner renamed the school or changed name/age mode: apply it without logging out
+function applySchool(sc){
+  if (isAdmin() || !profile) return;
+  const askAge = sc.askAge !== false;
+  if (sc.name === ACT_NAME && askAge === ASK_AGE) return;
+  profile.name = sc.name; profile.askAge = askAge; lsSet(PROFILE_KEY, JSON.stringify(profile));
+  ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge); softRender();
 }
 function softRender(){
   if (document.querySelector('.overlay')){ needRender = true; return; }
@@ -1549,50 +1558,56 @@ function renderAdmin(){
           <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
           <div class="ad-mail" dir="ltr">${esc(s.email)}</div>
         </div>
+        <div class="ad-actions"><button class="btn btn-ghost" data-edit="${s.id}">✏️ تعديل</button></div>
       </div>`).join('') + `</div>`;
   $('#adView').innerHTML = html;
   $('#adNew').onclick = () => schoolForm();
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
+  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(AD.schools.find(s => s.id === b.dataset.edit)));
 }
-function schoolForm(){
+// new school, or edit one (ex): passwords left empty when editing stay unchanged
+function schoolForm(ex){
   const pwField = (id, label, hint) => `
     <div class="field"><label>${label}</label>
-      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="6 أحرف على الأقل" value="${genPw()}">
+      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${ex ? 'اتركها فارغة لعدم التغيير' : '6 أحرف على الأقل'}" value="${ex ? '' : genPw()}">
         <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
       ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
+  let askAge = ex ? ex.askAge !== false : true;
   const m = openModal(`
-    <h3>مدرسة جديدة</h3>
-    <p class="msub">أعطِ المدرسة بيانات الدخول الخاصة بها</p>
+    <h3>${ex ? 'تعديل بيانات المدرسة' : 'مدرسة جديدة'}</h3>
+    <p class="msub">${ex ? esc(ex.name) : 'أعطِ المدرسة بيانات الدخول الخاصة بها'}</p>
     <form id="sForm" novalidate autocomplete="off">
-      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" placeholder="مثال: مدرسة الفجر — صندلة"></div>
-      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" placeholder="school@example.com"></div>
-      ${pwField('sPw', 'كلمة السر', '')}
+      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" value="${ex ? esc(ex.name) : ''}" placeholder="مثال: مدرسة الفجر — صندلة"></div>
+      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="school@example.com"></div>
+      ${pwField('sPw', 'كلمة السر', ex ? 'تغيير كلمة السر أو البريد يُخرج أجهزة المدرسة لتدخل بالبيانات الجديدة' : '')}
       ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل حضور يوم قد مضى، وتفتح التعديل 5 دقائق')}
       <div class="field"><label>بيانات المتسابق</label>
-        <div class="seg" id="sAge"><button type="button" class="on" data-age="1">الاسم والعمر</button><button type="button" data-age="0">الاسم فقط</button></div>
+        <div class="seg" id="sAge"><button type="button" class="${askAge ? 'on' : ''}" data-age="1">الاسم والعمر</button><button type="button" class="${askAge ? '' : 'on'}" data-age="0">الاسم فقط</button></div>
         <small class="hint">مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)</small></div>
       <div class="err" id="sErr"></div>
-      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">إنشاء المدرسة</button>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء المدرسة'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
     </form>`, { wide:true });
-  let askAge = true;
   m.querySelector('#sAge').onclick = e => { const b = e.target.closest('[data-age]'); if (!b) return;
     askAge = b.dataset.age === '1'; m.querySelectorAll('#sAge button').forEach(x => x.classList.toggle('on', x === b)); };
   m.querySelector('[data-x]').onclick = closeModal;
   m.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { m.querySelector('#' + b.dataset.gen).value = genPw(); });
-  setTimeout(() => m.querySelector('#sName').focus(), 80);
+  if (!ex) setTimeout(() => m.querySelector('#sName').focus(), 80);
   m.querySelector('#sForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
-    const body = { action:'create', askAge,
-      name: m.querySelector('#sName').value, tz: 'Asia/Jerusalem',
+    const body = { action: ex ? 'update' : 'create', id: ex && ex.id, askAge, tz: 'Asia/Jerusalem',
+      name: m.querySelector('#sName').value,
       email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
     btn.disabled = true; err.textContent = '';
     try{
       const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
-      AD.schools.push(r.school); renderAdmin();
-      credentialsCard(r.school, body);
+      const i = AD.schools.findIndex(x => x.id === r.school.id);
+      if (i >= 0) AD.schools[i] = r.school; else AD.schools.push(r.school);
+      renderAdmin();
+      if (!ex || body.password || body.editPassword || body.email !== ex.email) credentialsCard(r.school, body);
+      else { closeModal(); toast('تم حفظ التعديلات ✓','ok'); }
     }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2.code); }
   });
 }

@@ -1,5 +1,5 @@
 import { session, json, hashPw, SCHOOLS, EMAILS, schoolKeys } from '../lib/auth.js';
-import { pipeline } from '../lib/db.js';
+import { pipeline, writeBatchCmd } from '../lib/db.js';
 import { randomBytes } from 'node:crypto';
 
 // Admin only: list / create / update / delete schools.
@@ -79,12 +79,16 @@ async function update(b) {
     cmds.push(['HDEL', EMAILS, rec.email], ['HSET', EMAILS, v.email, rec.id]);
     logout = true;
   }
+  // name / age-mode changes reach the school's phones on their next sync (no logout)
+  const notify = v.name !== rec.name || (typeof b.askAge === 'boolean' && b.askAge !== (rec.askAge !== false));
   Object.assign(rec, v);
+  if (typeof b.askAge === 'boolean') rec.askAge = b.askAge;
   if (String(b.password || '').trim()) { rec.pw = hashPw(String(b.password).trim()); logout = true; }
   if (String(b.editPassword || '').trim()) rec.ed = hashPw(String(b.editPassword).trim());
   if (typeof b.disabled === 'boolean' && b.disabled !== !!rec.disabled) { rec.disabled = b.disabled; logout = true; }
   if (logout) rec.rev = (Number(rec.rev) || 0) + 1;    // signs out the school's devices
   cmds.push(['HSET', SCHOOLS, rec.id, JSON.stringify(rec)]);
+  if (notify) { const k = schoolKeys(rec.id); cmds.push(writeBatchCmd([k.c, k.m, k.a, k.v, k.l], [{ cmds: [], log: { t: 'school' } }])); }
   await pipeline(cmds);
   const [count] = await pipeline([['HLEN', schoolKeys(rec.id).c]]);
   return json({ ok: true, school: pub(rec, count) });

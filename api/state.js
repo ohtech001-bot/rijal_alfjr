@@ -111,6 +111,9 @@ function plan(op) {
   return null;
 }
 
+// name + settings the owner may change; sent with every update so phones pick them up
+const schoolInfo = (raw) => { try { const r = JSON.parse(raw); return { name: r.name, askAge: r.askAge !== false }; } catch { return null; } };
+
 async function fullState(k, verFirst) {
   // version is read first: any change landing meanwhile is re-sent by the log (changes are idempotent)
   const [ver, ch, mh, ah] = await pipeline([['GET', k.v], ['HGETALL', k.c], ['HGETALL', k.m], ['HGETALL', k.a]]);
@@ -144,15 +147,16 @@ export async function GET(req) {
       const [entries, oldest, raw] = await pipeline([
         ['ZRANGEBYSCORE', k.l, '(' + since, '+inf'], ['ZRANGE', k.l, 0, 0, 'WITHSCORES'], ['HGET', SCHOOLS, who.sid]]);
       if (!schoolValid(raw && JSON.parse(raw), who)) return json({ error: 'unauthorized' }, 401);
+      const school = schoolInfo(raw);
       const first = oldest && oldest.length ? Number(oldest[1]) : Infinity;
       const ops = (entries || []).map((e) => JSON.parse(e.slice(e.indexOf('|') + 1)));
       // too far behind (log trimmed) or a full replace happened → send everything
-      if (first > Number(since) + 1 || ops.some((o) => o.t === 'full')) return json(await fullState(k, ver));
-      return json({ ver: Number(ver || 0), ops });
+      if (first > Number(since) + 1 || ops.some((o) => o.t === 'full')) return json({ ...(await fullState(k, ver)), school });
+      return json({ ver: Number(ver || 0), ops, school });
     }
     const [raw] = await pipeline([['HGET', SCHOOLS, who.sid]]);
     if (!schoolValid(raw && JSON.parse(raw), who)) return json({ error: 'unauthorized' }, 401);
-    return json(await fullState(k));
+    return json({ ...(await fullState(k)), school: schoolInfo(raw) });
   } catch (e) { return dbError(e); }
 }
 

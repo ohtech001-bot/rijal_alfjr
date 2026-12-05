@@ -314,10 +314,12 @@ select.input{appearance:auto}
 .as-admin{position:sticky;top:0;z-index:21;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#b7791f;color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px}
 .ad-country{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(8,57,42,.05)}
 .ad-chead{display:flex;align-items:center;gap:12px}
-.ad-srow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
-.ad-srow.off{opacity:.55}
-.ad-srow .btn{padding:6px 12px}
-.ad-sname{font-weight:800;font-size:15.5px}
+.ad-open{width:100%;text-align:right;font:inherit;color:inherit;cursor:pointer}
+.ad-chev{font-size:30px;line-height:1;color:var(--muted);font-weight:300}
+.ad-back{font-weight:800;color:var(--navy);padding:6px 2px 12px;font-size:15px}
+.ad-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ad-two .btn{padding:11px 8px}
+.ad-search{margin-bottom:12px}
 .ad-h .n + .n{margin-inline-start:-2px}
 .fs-h{font-weight:900;font-size:15px;color:var(--navy);margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line)}
 .srow-f{background:var(--surface-2);border-radius:14px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
@@ -1802,7 +1804,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && to
 /* ================= Owner: countries and their schools =================
    The owner creates a country with its supervisor account and all its schools in one form.
    Passwords are stored hashed, so they are shown only once (on creation / change) to copy. */
-const AD = { countries: [], loaded: false, err: null };
+const AD = { countries: [], loaded: false, err: null, open: null, q: '', sq: '' };   // open = the country shown
 const genPw = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint32Array(8)); for (const n of r) s += ch[n % ch.length]; return s; };
 const ERR = { bad_name:'الاسم قصير', bad_email:'البريد الإلكتروني غير صحيح', email_taken:'هذا البريد مستخدم لحساب آخر',
   email_repeated:'نفس البريد مكتوب مرتين', short_password:'كلمة السر 6 أحرف على الأقل', short_editPassword:'كلمة سر تعديل يوم سابق 6 أحرف على الأقل',
@@ -1843,34 +1845,72 @@ async function loadSchools(){
   catch(e){ AD.err = e; }
   if (isAdmin() && !$('#admin').classList.contains('hidden')) renderAdmin();
 }
+/* Two levels, so the page stays short however many schools there are:
+   1) the countries (one compact card each)  2) a country opened: its supervisor and its schools */
 function renderAdmin(){
+  const c = AD.open && AD.countries.find(x => x.id === AD.open);
+  if (c) return renderAdminCountry(c);
+  AD.open = null;
   let html = `<div class="ad-tools"><h2 class="ad-h">البلدان <span class="n">${AD.countries.length}</span><span class="n">${allSchools().length} مدرسة</span></h2>
       <button class="btn btn-gold" id="adNew">＋ إضافة بلد</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
   else if (!AD.countries.length) html += `<div class="empty"><div class="big">🌍</div><b>لا توجد بلدان بعد</b>اضغط «إضافة بلد» وحدّد مدارسه وبيانات دخولها</div>`;
-  else html += `<div class="ad-list">` + AD.countries.map(c => `
-      <div class="ad-country">
-        <div class="ad-chead">
-          <div class="ad-main">
-            <div class="ad-name">🌍 ${esc(c.name)}</div>
-            <div class="ad-meta">🏫 ${c.schools.length} مدرسة · 👥 ${c.schools.reduce((a, s) => a + s.contestants, 0).toLocaleString('ar')} متسابق</div>
-            <div class="ad-meta">${c.hasLogin ? `👤 المشرف: <span dir="ltr">${esc(c.email)}</span>` : 'بلا حساب مشرف بعد'}</div>
-          </div>
-          <div class="ad-actions"><button class="btn btn-ghost" data-cedit="${c.id}">✏️ تعديل</button><button class="btn btn-ghost" data-cadd="${c.id}">＋ مدرسة</button></div>
-        </div>
-        ${c.schools.map(s => `<div class="ad-srow ${s.disabled ? 'off' : ''}">
-          <div class="ad-main"><div class="ad-sname">${esc(s.name)}</div>
-            <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'} · <span dir="ltr">${esc(s.email)}</span></div></div>
-          <button class="btn btn-ghost" data-edit="${s.id}" title="تعديل المدرسة">✏️</button></div>`).join('')}
-      </div>`).join('') + `</div>`;
+  else html += (AD.countries.length > 6 ? adSearch('adQ', AD.q, 'ابحث عن بلد أو مدرسة...') : '') + `<div class="ad-list" id="adList"></div>`;
   $('#adView').innerHTML = html;
   $('#adNew').onclick = () => countryForm();
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
-  const findC = id => AD.countries.find(c => c.id === id);
-  $('#adView').querySelectorAll('[data-cedit]').forEach(b => b.onclick = () => countryForm(findC(b.dataset.cedit)));
-  $('#adView').querySelectorAll('[data-cadd]').forEach(b => b.onclick = () => schoolForm(null, findC(b.dataset.cadd)));
-  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(allSchools().find(s => s.id === b.dataset.edit)));
+  bindAdSearch('adQ', v => { AD.q = v; drawCountries(); });
+  drawCountries();
+}
+const adSearch = (id, val, ph) => `<div class="search ad-search">${searchSvg}<input class="input" id="${id}" type="search" placeholder="${ph}" value="${esc(val)}" autocomplete="off"></div>`;
+function bindAdSearch(id, fn){ const i = document.getElementById(id); if (i) i.oninput = () => fn(i.value); }
+function drawCountries(){
+  const box = $('#adList'); if (!box) return;
+  const nq = norm((AD.q || '').trim());
+  const list = !nq ? AD.countries : AD.countries.filter(c => norm(c.name).includes(nq) || c.schools.some(s => norm(s.name).includes(nq)));
+  box.innerHTML = list.map(c => `
+    <button type="button" class="ad-card ad-open" data-open="${c.id}">
+      <div class="ad-main">
+        <div class="ad-name">🌍 ${esc(c.name)}</div>
+        <div class="ad-meta">🏫 ${c.schools.length} مدرسة · 👥 ${c.schools.reduce((a, s) => a + s.contestants, 0).toLocaleString('ar')} متسابق</div>
+        <div class="ad-meta">${c.hasLogin ? `👤 <span dir="ltr">${esc(c.email)}</span>` : 'بلا حساب مشرف بعد'}</div>
+      </div>
+      <span class="ad-chev">‹</span>
+    </button>`).join('') || `<div class="empty" style="padding:22px"><b>لا توجد نتائج</b></div>`;
+  box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { AD.open = b.dataset.open; AD.sq = ''; renderAdmin(); window.scrollTo({top:0}); });
+}
+function renderAdminCountry(c){
+  const n = c.schools.reduce((a, s) => a + s.contestants, 0);
+  $('#adView').innerHTML = `
+    <button type="button" class="ad-back" id="adBack">→ كل البلدان</button>
+    <div class="ad-country">
+      <div class="ad-name" style="font-size:20px">🌍 ${esc(c.name)}</div>
+      <div class="ad-meta">🏫 ${c.schools.length} مدرسة · 👥 ${n.toLocaleString('ar')} متسابق</div>
+      <div class="ad-meta">${c.hasLogin ? `👤 المشرف: <span dir="ltr">${esc(c.email)}</span>` : 'بلا حساب مشرف بعد — أضفه من «تعديل البلد»'}</div>
+      <div class="ad-two"><button class="btn btn-ghost" id="adCEdit">✏️ تعديل البلد</button><button class="btn btn-gold" id="adCAdd">＋ إضافة مدرسة</button></div>
+    </div>
+    <h2 class="ad-h ct-h">المدارس <span class="n">${c.schools.length}</span></h2>
+    ${c.schools.length > 6 ? adSearch('adSQ', AD.sq || '', 'ابحث عن مدرسة...') : ''}
+    <div class="ad-list" id="adSList"></div>`;
+  $('#adBack').onclick = () => { AD.open = null; renderAdmin(); window.scrollTo({top:0}); };
+  $('#adCEdit').onclick = () => countryForm(c);
+  $('#adCAdd').onclick = () => schoolForm(null, c);
+  bindAdSearch('adSQ', v => { AD.sq = v; drawSchools(c); });
+  drawSchools(c);
+}
+function drawSchools(c){
+  const box = $('#adSList'); if (!box) return;
+  const nq = norm((AD.sq || '').trim());
+  const list = !nq ? c.schools : c.schools.filter(s => norm(s.name).includes(nq) || s.email.includes(nq));
+  box.innerHTML = list.map(s => `
+    <div class="ad-card ${s.disabled ? 'off' : ''}">
+      <div class="ad-main"><div class="ad-name">${esc(s.name)}</div>
+        <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
+        <div class="ad-mail" dir="ltr">${esc(s.email)}</div></div>
+      <div class="ad-actions"><button class="btn btn-ghost" data-edit="${s.id}">✏️ تعديل</button></div>
+    </div>`).join('') || `<div class="empty" style="padding:22px"><b>${nq ? 'لا توجد نتائج' : 'لا توجد مدارس بعد'}</b></div>`;
+  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(c.schools.find(s => s.id === b.dataset.edit)));
 }
 
 // new country (supervisor + N schools), or edit a country's supervisor account
@@ -1926,7 +1966,7 @@ function countryForm(ex){
     btn.disabled = true; err.textContent = '';
     try{
       const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
-      if (ex) Object.assign(ex, r.country); else AD.countries.push(r.country);
+      if (ex) Object.assign(ex, r.country); else { AD.countries.push(r.country); AD.open = r.country.id; AD.sq = ''; }
       renderAdmin();
       const blocks = [];
       if (!ex || body.password || body.editPassword || body.email !== ex.email)

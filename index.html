@@ -312,6 +312,34 @@ select.input{appearance:auto}
 .danger-link{color:var(--red);margin-top:10px}
 .creds{background:var(--surface-2);border:1px dashed var(--line);border-radius:14px;padding:14px;font-family:inherit;font-size:15px;line-height:1.9;white-space:pre-wrap;word-break:break-word;margin:4px 0 6px}
 .as-admin{position:sticky;top:0;z-index:21;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#b7791f;color:#fff;font-size:13.5px;font-weight:700;padding:8px 14px}
+.ad-country{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px rgba(8,57,42,.05)}
+.ad-chead{display:flex;align-items:center;gap:12px}
+.ad-srow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.ad-srow.off{opacity:.55}
+.ad-srow .btn{padding:6px 12px}
+.ad-sname{font-weight:800;font-size:15.5px}
+.ad-h .n + .n{margin-inline-start:-2px}
+.fs-h{font-weight:900;font-size:15px;color:var(--navy);margin:18px 0 10px;padding-top:12px;border-top:1px dashed var(--line)}
+.srow-f{background:var(--surface-2);border-radius:14px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.srow-n{font-weight:900;font-size:13.5px;color:var(--muted)}
+.two-in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two-in small{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-bottom:3px}
+.cred-a{display:flex;gap:8px;margin-bottom:12px}
+.cred-a .btn{flex:1;padding:8px}
+.ct-ctrl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px}
+.ct-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px}
+.ct-btns .btn{padding:11px 8px;font-size:14.5px}
+.ct-h{margin:20px 0 10px}
+.ct-at{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--muted);font-size:14px}
+.ct-at span{flex:1}
+.ct-at .btn{padding:7px 12px;font-size:14px}
+.ct-filter{display:flex;flex-direction:column;gap:8px;margin:14px 0 10px}
+td.sc{color:var(--muted);font-size:13px;font-weight:700}
+.tbl-s thead th:first-child{width:auto;text-align:right}
+.rk-seg{margin:-4px 0 14px}
+.rk-info{color:var(--muted);font-size:14px;margin:0 0 12px;text-align:center}
+.rk-h{font-size:17px;font-weight:900;margin:16px 0 8px}
+tr.mine td{background:var(--gold-bg,#fff7e3)}
 .as-admin button{background:rgba(255,255,255,.22);color:#fff;border-radius:99px;padding:5px 12px;font-weight:800;white-space:nowrap}
 .brand-txt{min-width:0}
 .brand-txt b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
@@ -362,7 +390,7 @@ select.input{appearance:auto}
 
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
-  <div class="as-admin hidden" id="asAdmin"><span>👤 أنت داخل <b id="asAdminName"></b> كمدير</span><button type="button" id="asAdminBack">← لوحة المدارس</button></div>
+  <div class="as-admin hidden" id="asAdmin"><span>👤 أنت داخل <b id="asAdminName"></b> كمشرف</span><button type="button" id="asAdminBack">← لوحة المدارس</button></div>
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
@@ -417,7 +445,7 @@ select.input{appearance:auto}
     <div class="topbar-row">
       <div class="brand">
         <div class="mini-logo"><img src="/icons/icon-192.png?v=3" alt=""></div>
-        <div class="brand-txt"><b>لوحة الإدارة</b><small>تحدّي رجال الفجر — المدارس والحسابات</small></div>
+        <div class="brand-txt"><b id="adTitle">لوحة الإدارة</b><small id="adSub">تحدّي رجال الفجر — البلدان والمدارس</small></div>
       </div>
       <button class="icon-btn" id="adLogout" aria-label="تسجيل الخروج" title="تسجيل الخروج" style="margin-inline-start:auto">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
@@ -478,6 +506,7 @@ let profile = lsJson(PROFILE_KEY);                 // { role:'admin'|'school', s
 const tokenExp = t => { const e = parseInt(String(t||'').split('.')[0], 36); return isFinite(e) ? e : 0; };
 if (token && (tokenExp(token) < Date.now() || String(token).split('.').length !== 5)) { token = null; profile = null; lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null); }
 const isAdmin = () => !!(profile && profile.role === 'admin');
+const isCountry = () => !!(profile && profile.role === 'country');   // supervisor of all the schools of a country
 let ACT = profile && profile.role === 'school' ? profile.sid : null;   // the school on screen
 let ACT_NAME = profile && profile.role === 'school' ? profile.name : '';
 const skey = k => `rf2_${ACT}_${k}`;
@@ -551,11 +580,11 @@ let needRender = false;
 async function api(path, opts){
   const headers = { 'Content-Type':'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
-  if (isAdmin() && ACT) headers['X-School'] = ACT;          // admin working inside a school
+  if ((isAdmin() || isCountry()) && ACT) headers['X-School'] = ACT;   // supervisor working inside one of its schools
   const r = await fetch(path, Object.assign({ cache:'no-store' }, opts, { headers }));
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token && path !== '/api/session' && path !== '/api/login'){ forceLogout(); }
-  if (!r.ok){ const e = new Error(j.error || ('http_'+r.status)); e.code = j.error; e.status = r.status; throw e; }
+  if (!r.ok){ const e = new Error(j.error || ('http_'+r.status)); e.code = j.error; e.status = r.status; e.data = j; throw e; }
   return j;
 }
 let flushing = false, flushSeq = 0, retryTimer = null, lastErr = null;
@@ -603,10 +632,10 @@ async function pull(){
 }
 // the owner renamed the school or changed name/age mode: apply it without logging out
 function applySchool(sc){
-  if (isAdmin() || !profile) return;
+  if (!profile || isAdmin()) return;
   const askAge = sc.askAge !== false;
   if (sc.name === ACT_NAME && askAge === ASK_AGE) return;
-  profile.name = sc.name; profile.askAge = askAge; lsSet(PROFILE_KEY, JSON.stringify(profile));
+  if (profile.role === 'school'){ profile.name = sc.name; profile.askAge = askAge; lsSet(PROFILE_KEY, JSON.stringify(profile)); }
   ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge); softRender();
 }
 function softRender(){
@@ -761,9 +790,14 @@ async function pastDayGate(d, fn, onCancel){
   const go = await confirmBox({ title:'تنبيه: يوم قد مضى',
     msg:`أنت تحاول تعديل يوم قد مضى (يوم ${d}).<br>للمتابعة يلزم إدخال كلمة السر.`, ok:'أكمل', okCls:'btn-gold', icon:'🔒' });
   if (!go){ if (onCancel) onCancel(); return; }
+  askCode('بعد إدخالها يمكنك تعديل الأيام السابقة لمدة 5 دقائق', true, fn, onCancel);
+}
+// ending / restarting / restoring a backup also need the past-day password
+function needCode(why, fn){ unlocked() ? fn() : askCode(why, false, fn); }
+function askCode(sub, pastDays, fn, onCancel){
   const m = openModal(`
     <div style="font-size:44px;text-align:center;margin-bottom:6px">🔑</div>
-    <h3>كلمة السر</h3><p class="msub">بعد إدخالها يمكنك تعديل الأيام السابقة لمدة 5 دقائق</p>
+    <h3>كلمة سر تعديل يوم سابق</h3><p class="msub">${sub}</p>
     <form id="uForm" novalidate>
       <div class="field"><input class="input" id="uCode" type="password" autocomplete="off" dir="ltr" placeholder="••••••••"></div>
       <div class="err" id="uErr"></div>
@@ -780,7 +814,7 @@ async function pastDayGate(d, fn, onCancel){
     try{
       const r = await api('/api/unlock', { method:'POST', body: JSON.stringify({ code }) });
       startUnlock(r.unlock, r.exp);
-      closeModal(); toast('🔓 تعديل الأيام السابقة مفتوح لمدة 5 دقائق','ok');
+      closeModal(); if (pastDays) toast('🔓 تعديل الأيام السابقة مفتوح لمدة 5 دقائق','ok');
       fn();
     }catch(ex){
       btn.disabled = false;
@@ -820,13 +854,14 @@ function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classLis
 function showApp(){
   $('#login').classList.add('hidden'); $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#hdrTitle').textContent = ACT_NAME || 'تحدّي رجال الفجر';
-  $('#asAdmin').classList.toggle('hidden', !isAdmin());
-  if (isAdmin()) $('#asAdminName').textContent = ACT_NAME;
+  $('#asAdmin').classList.toggle('hidden', !isCountry());
+  if (isCountry()) $('#asAdminName').textContent = ACT_NAME;
   setSync(); render();
 }
-// a school account goes straight to its school; the admin opens the schools panel
+// a school goes straight to its school; the owner and the country supervisor open their panels
 function enterAfterLogin(){
   if (isAdmin()){ ACT = null; showAdmin(); return; }
+  if (isCountry()){ ACT = null; showCountry(); return; }
   ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge); loadSchool(); showApp(); flush(); pull();
 }
 function setSession(r){
@@ -844,7 +879,7 @@ $('#loginForm').addEventListener('submit', async e => {
     const r = await api('/api/login', { method:'POST', body: JSON.stringify({ email, code }) });
     setSession(r); $('#lgCode').value = '';
     enterAfterLogin();
-    toast(isAdmin() ? 'أهلاً بك في لوحة الإدارة 👋' : `أهلاً بكم — ${profile.name} 👋`,'ok');
+    toast(isAdmin() ? 'أهلاً بك في لوحة الإدارة 👋' : isCountry() ? `أهلاً بك — مشرف ${profile.name} 👋` : `أهلاً بكم — ${profile.name} 👋`,'ok');
   }catch(ex){
     err.textContent = ex.status === 401 ? 'البريد أو كلمة السر غير صحيحة'
       : ex.code === 'disabled' ? 'هذا الحساب موقوف — تواصل مع الإدارة'
@@ -1214,9 +1249,11 @@ async function endCompetition(){
   closeModal();
   const ok = await confirmBox({ title:'هل تريد إنهاء المسابقة؟', msg:'سيتم اعتماد النتائج الحالية وإنشاء منصة التكريم لأول 3 مراتب. لن يُسجَّل حضور لأيام جديدة بعد الإنهاء.', ok:'نعم، إنهاء', okCls:'btn-red', icon:'🏁' });
   if (!ok) return;
-  commit({ t:'end', endDay: curDay(), endedAt: Date.now() });
-  UI.tab = 'ranking'; saveUI(); render(); window.scrollTo({top:0});
-  toast('انتهت المسابقة — مبروك للفائزين 🏆','ok');
+  needCode('إنهاء المسابقة يحتاج كلمة سر تعديل يوم سابق', () => {
+    commit({ t:'end', endDay: curDay(), endedAt: Date.now(), u: UNLOCK.token });
+    UI.tab = 'ranking'; saveUI(); render(); window.scrollTo({top:0});
+    toast('انتهت المسابقة — مبروك للفائزين 🏆','ok');
+  });
 }
 async function newCompetition(){
   closeModal();
@@ -1227,16 +1264,33 @@ async function newCompetition(){
       <small>لا يمكن التراجع — يُنصح بحفظ نسخة احتياطية من القائمة أولاً.</small>`,
     ok:'نعم، إعادة', okCls:'btn-red', icon:'♻️' });
   if (!ok) return;
-  commit({ t:'reset' }); UI.day = null; UI.tab = 'attendance'; saveUI(); render(); window.scrollTo({top:0});
-  toast('تمت إعادة المسابقة — الأسماء محفوظة ✓','ok');
+  needCode('إعادة المسابقة تحتاج كلمة سر تعديل يوم سابق', () => {
+    commit({ t:'reset', u: UNLOCK.token }); UI.day = null; UI.tab = 'attendance'; saveUI(); render(); window.scrollTo({top:0});
+    toast('تمت إعادة المسابقة — الأسماء محفوظة ✓','ok');
+  });
 }
 
 /* ================= Page: Ranking ================= */
+/* The country-wide ranking (all the schools of the same country): top 100 + where this school's
+   students stand. Fetched only while the ranking page is open, at most every 30 s. */
+const CR = { data:null, sid:null, tried:null, at:0, busy:false };
+async function loadCountryRank(){
+  if (!ACT || isAdmin() || (profile.role === 'school' && !profile.cid)) return;
+  if (CR.busy || (CR.tried === ACT && Date.now() - CR.at < 30000)) return;   // a failed try also waits 30 s
+  CR.busy = true; const sid = ACT;
+  try{ const r = await api('/api/country?op=rank'); if (sid === ACT){ CR.data = r; CR.sid = sid; } }catch(e){}
+  CR.tried = sid; CR.at = Date.now(); CR.busy = false;
+  if (sid === ACT && UI.tab === 'ranking' && !$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) renderRanking();
+}
+const multiSchool = () => !!(CR.sid === ACT && CR.data && CR.data.schools > 1);
 function renderRanking(){
+  loadCountryRank();
   let html = `<div class="page-title"><h2>المراتب</h2></div>`;
+  if (multiSchool()) html += `<div class="seg rk-seg"><button type="button" data-rm="school" class="${UI.rmode !== 'country' ? 'on' : ''}">ترتيب المدرسة</button><button type="button" data-rm="country" class="${UI.rmode === 'country' ? 'on' : ''}">الترتيب العام</button></div>`;
+  if (multiSchool() && UI.rmode === 'country') return renderCountryRank(html);
   const all = ranked();
   if (!all.length){
-    view.innerHTML = html + `<div class="empty"><div class="big">🏆</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; return;
+    view.innerHTML = html + `<div class="empty"><div class="big">🏆</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; bindRankMode(); return;
   }
   html += chipsHtml(UI.rfilter, 'data-rf');
 
@@ -1280,7 +1334,33 @@ function renderRanking(){
   if (!started()) html += `<p style="text-align:center;color:var(--muted);margin-top:14px">ستظهر المراتب بعد بدء المسابقة وتسجيل الحضور.</p>`;
   view.innerHTML = html;
   view.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.rfilter = b.dataset.rf; UI.limit = PAGE; renderRanking(); });
-  bindMore(renderRanking);
+  bindMore(renderRanking); bindRankMode();
+}
+function bindRankMode(){
+  view.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { UI.rmode = b.dataset.rm; UI.limit = PAGE; renderRanking(); window.scrollTo({top:0}); });
+}
+function renderCountryRank(html){
+  const d = CR.data, mine = d.mine || {};
+  // rank and days both come from the server's snapshot, so they always agree
+  const own = S.contestants.filter(c => mine[c.id]).map(c => ({ c, rank: mine[c.id][0], n: mine[c.id][1] })).sort((a,b) => a.rank - b.rank || byName(a.c,b.c));
+  const time = new Date(d.at).toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
+  html += `<p class="rk-info">🌍 الترتيب بين <b>${d.schools}</b> مدارس — <b>${d.total.toLocaleString('ar')}</b> متسابق · محدَّث ${time}</p>`;
+  html += `<h3 class="rk-h">طلاب مدرستنا في الترتيب العام</h3>`;
+  if (!own.length) html += `<div class="empty" style="padding:22px"><b>لا يوجد متسابقون بعد</b></div>`;
+  else {
+    html += `<div class="table-card"><table><thead><tr><th>المرتبة العامة</th><th>اسم الطالب</th><th>الحضور</th></tr></thead><tbody>`;
+    own.slice(0, UI.limit).forEach(r => { html += `<tr><td><span class="rank ${r.rank<=3 ? 'r'+r.rank : ''}">${r.rank}</span></td><td><div class="nm">${esc(r.c.name)}</div></td><td><span class="days-pill">${r.n}</span></td></tr>`; });
+    html += `</tbody></table></div>` + moreBtn(Math.min(UI.limit, own.length), own.length);
+  }
+  html += `<h3 class="rk-h">أفضل ${Math.min(100, d.top.length)} في كل المدارس</h3>`;
+  html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th><th>المدرسة</th><th>الحضور</th></tr></thead><tbody>`;
+  d.top.forEach(([name, school, n, rank, isMine]) => {
+    html += `<tr class="${isMine ? 'mine' : ''}"><td><span class="rank ${n>0 && rank<=3 ? 'r'+rank : ''}">${rank}</span></td><td><div class="nm">${esc(name)}</div></td><td class="sc">${esc(school)}</td><td><span class="days-pill">${n}</span></td></tr>`;
+  });
+  if (!d.top.length) html += `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون بعد</td></tr>`;
+  html += `</tbody></table></div>`;
+  view.innerHTML = html;
+  bindMore(renderRanking); bindRankMode();
 }
 
 /* ================= Page: Tracking ================= */
@@ -1516,6 +1596,7 @@ $('#menuBtn').onclick = () => {
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
+  if (isCountry()) items.push(['back','🏫','رجوع إلى لوحة المدارس','']);
   items.push(['logout','🚪','تسجيل الخروج','']);
   const m = openModal(`<h3>القائمة</h3><p class="msub">${S.contestants.length} متسابق${started()?` · اليوم ${curDay()} من ${totalDays()}`:''}</p>
     ${items.map(([a,i,l,c]) => `<button class="menu-item ${c}" data-m="${a}"><span class="mi">${i}</span>${l}</button>`).join('')}
@@ -1535,6 +1616,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
+    else if (a === 'back') leaveSchool();
     else if (a === 'logout') logout();
   });
 };
@@ -1565,12 +1647,7 @@ async function exportPdf(only){
   pdfBusy = true; toast('جارٍ تجهيز ملف PDF…');
   const box = document.createElement('div');
   try{
-    await Promise.all([
-      loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
-      loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'),
-    ]);
-    await document.fonts.ready;
-
+    await pdfLibs();
     const W = 1123, H = 794, ROWS = 22;           // A4 landscape at 96dpi, rows per page
     const last = curDay();
     const days = Array.from({ length: totalDays() }, (_, i) => i + 1);
@@ -1631,18 +1708,7 @@ async function exportPdf(only){
         <div class="ft"><span><b class="v">✓</b> حضر &nbsp; <b class="x">✗</b> غاب &nbsp; فارغ: يوم لم يأتِ بعد</span><span>صفحة ${pi + 1} من ${pages.length} · ${todayStr()}</span></div>
       </div>`).join('');
     document.body.appendChild(box);
-
-    const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
-    const els = box.querySelectorAll('.pp');
-    for (let i = 0; i < els.length; i++){
-      if (els.length > 3) toast(`جارٍ تجهيز PDF… صفحة ${i + 1} من ${els.length}`);
-      const canvas = await html2canvas(els[i], { scale:2, backgroundColor:'#fff', logging:false });
-      if (i) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 297, 210);
-    }
-    const name = `rijalalfjr-attendance-${todayStr()}.pdf`;
-    pdfReady(new File([pdf.output('blob')], name, { type:'application/pdf' }));
+    await pagesToPdf(box, 'landscape', 2, `rijalalfjr-attendance-${todayStr()}.pdf`, 'جدول الحضور');
   } catch (e){
     console.error(e);
     toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','bad');
@@ -1651,12 +1717,33 @@ async function exportPdf(only){
   }
 }
 
+async function pdfLibs(){
+  await Promise.all([
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'),
+  ]);
+  await document.fonts.ready;
+}
+// every ".pp" page inside box → one A4 page (drawn as an image, so Arabic stays correct)
+async function pagesToPdf(box, orientation, scale, name, label){
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation, unit:'mm', format:'a4' });
+  const [w, h] = orientation === 'landscape' ? [297, 210] : [210, 297];
+  const els = box.querySelectorAll('.pp');
+  for (let i = 0; i < els.length; i++){
+    if (els.length > 3) toast(`جارٍ تجهيز PDF… صفحة ${i + 1} من ${els.length}`);
+    const canvas = await html2canvas(els[i], { scale, backgroundColor:'#fff', logging:false });
+    if (i) pdf.addPage();
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, w, h);
+  }
+  pdfReady(new File([pdf.output('blob')], name, { type:'application/pdf' }), label);
+}
 // The file is ready: offer "send" (phone share sheet → WhatsApp, Telegram, email…) and "download".
 // Sharing must start from a fresh tap, so it is a button here rather than automatic after the slow build.
-function pdfReady(file){
+function pdfReady(file, label = 'جدول الحضور'){
   const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
   const m = openModal(`<h3>ملف PDF جاهز ✓</h3>
-    <p class="msub">جدول الحضور · ${(file.size/1024).toFixed(0)} KB</p>
+    <p class="msub">${esc(label)} · ${(file.size/1024).toFixed(0)} KB</p>
     ${canShare ? `<button class="btn btn-primary btn-block btn-xl" data-p="share" style="margin-bottom:10px">📤 إرسال الملف (واتساب وغيره)</button>` : ''}
     <button class="btn ${canShare ? 'btn-ghost' : 'btn-primary'} btn-block btn-xl" data-p="dl">⬇️ تنزيل الملف</button>
     ${canShare ? '' : '<p class="msub" style="margin:10px 0 0;font-size:13px">الإرسال المباشر غير مدعوم في هذا المتصفح — نزّل الملف ثم أرسله من مجلد التنزيلات</p>'}
@@ -1666,7 +1753,7 @@ function pdfReady(file){
     const a = b.dataset.p;
     if (a === 'close') closeModal();
     else if (a === 'share'){
-      try { await navigator.share({ files:[file], title:'جدول الحضور — تحدّي رجال الفجر' }); closeModal(); }
+      try { await navigator.share({ files:[file], title: label + ' — تحدّي رجال الفجر' }); closeModal(); }
       catch (err){ if (err && err.name !== 'AbortError') toast('تعذّر الإرسال — جرّب التنزيل','bad'); }
     } else if (a === 'dl'){
       const url = URL.createObjectURL(file), link = document.createElement('a');
@@ -1694,126 +1781,472 @@ $('#importFile').addEventListener('change', async e => {
     if (!d || !Array.isArray(d.contestants)) throw 0;
     const ok = await confirmBox({ title:'استعادة نسخة احتياطية', msg:`ستُستبدل البيانات الحالية ببيانات النسخة (${d.contestants.length} متسابق).`, ok:'استعادة', icon:'📂' });
     if (!ok) return;
-    commit({ t:'import', data: Object.assign(blank(), d) }); UI.day = null; render(); toast('تمت الاستعادة بنجاح','ok');
+    needCode('استعادة نسخة احتياطية تحتاج كلمة سر تعديل يوم سابق', () => {
+      commit({ t:'import', data: Object.assign(blank(), d), u: UNLOCK.token }); UI.day = null; render(); toast('تمت الاستعادة بنجاح','ok');
+    });
   }catch(err){ toast('الملف غير صالح','bad'); }
 });
 
 /* ================= Day rollover ================= */
 // If the app stays open past midnight, move to the new day automatically.
 let lastDate = todayStr();
-setInterval(() => {
-  const t = todayStr();
-  if (t !== lastDate){ lastDate = t; UI.day = null; REV++; if (!$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) render(); }
-}, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDate){ lastDate = todayStr(); UI.day = null; REV++; if (isAuthed()) render(); } });
+function newDay(){
+  lastDate = todayStr(); UI.day = null; REV++;
+  if (document.querySelector('.overlay')) return;
+  if (!$('#app').classList.contains('hidden')) render();
+  else if (isCountry() && !$('#admin').classList.contains('hidden')){ renderStats(); loadCountry(); }   // yesterday's shown results disappear
+}
+setInterval(() => { if (todayStr() !== lastDate) newDay(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && todayStr() !== lastDate) newDay(); });
 
-/* ================= Admin: schools panel =================
-   The admin creates a school with three things: login email, password, past-day password.
+/* ================= Owner: countries and their schools =================
+   The owner creates a country with its supervisor account and all its schools in one form.
    Passwords are stored hashed, so they are shown only once (on creation / change) to copy. */
-const AD = { schools: [], q: '', loaded: false };
+const AD = { countries: [], loaded: false, err: null };
 const genPw = () => { const ch = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint32Array(8)); for (const n of r) s += ch[n % ch.length]; return s; };
-const adminErr = code => ({ bad_name:'اسم المدرسة قصير', bad_email:'البريد الإلكتروني غير صحيح', email_taken:'هذا البريد مستخدم لمدرسة أخرى',
-  short_password:'كلمة السر 6 أحرف على الأقل', short_editPassword:'كلمة سر الأيام السابقة 6 أحرف على الأقل', bad_tz:'المنطقة الزمنية غير صحيحة',
-  confirm_mismatch:'الاسم المكتوب لا يطابق اسم المدرسة', not_found:'المدرسة غير موجودة' })[code] || 'تعذّر الحفظ — تحقق من الاتصال';
+const ERR = { bad_name:'الاسم قصير', bad_email:'البريد الإلكتروني غير صحيح', email_taken:'هذا البريد مستخدم لحساب آخر',
+  email_repeated:'نفس البريد مكتوب مرتين', short_password:'كلمة السر 6 أحرف على الأقل', short_editPassword:'كلمة سر تعديل يوم سابق 6 أحرف على الأقل',
+  bad_schools:'عدد المدارس من 1 إلى 100', confirm_mismatch:'الاسم المكتوب لا يطابق اسم المدرسة', not_found:'غير موجود — حدّث الصفحة' };
+function adminErr(e){
+  const code = String(e.code || ''), m = code.match(/^s(\d+):(.+)$/);
+  if (m) return `المدرسة ${+m[1] + 1}: ${ERR[m[2]] || 'بيانات غير صحيحة'}`;
+  const msg = ERR[code] || 'تعذّر الحفظ — تحقق من الاتصال';
+  return e.data && e.data.email ? `${msg}: ${e.data.email}` : msg;
+}
+const allSchools = () => AD.countries.flatMap(c => c.schools);
+const pwField = (id, label, hint, gen) => `
+  <div class="field"><label>${label}</label>
+    <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${gen ? '6 أحرف على الأقل' : 'اتركها فارغة لعدم التغيير'}" value="${gen ? genPw() : ''}">
+      <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
+    ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
+const ageSeg = (on, hint = 'مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)') => `<div class="field"><label>بيانات المتسابق</label>
+  <div class="seg"><button type="button" class="${on ? 'on' : ''}" data-age="1">الاسم والعمر</button><button type="button" class="${on ? '' : 'on'}" data-age="0">الاسم فقط</button></div>
+  <small class="hint">${hint}</small></div>`;
+// shared clicks inside a form: 🎲 makes a password, the age switch flips, «إلغاء» closes
+function bindFormBits(m, onAge){
+  m.addEventListener('click', e => {
+    const g = e.target.closest('[data-gen]'); if (g){ m.querySelector('#' + g.dataset.gen).value = genPw(); return; }
+    const a = e.target.closest('[data-age]'); if (!a) return;
+    a.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === a)); onAge(a.dataset.age === '1');
+  });
+  const x = m.querySelector('[data-x]'); if (x) x.onclick = closeModal;
+}
 
 function showAdmin(){
   $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden');
+  $('#adTitle').textContent = 'لوحة الإدارة'; $('#adSub').textContent = 'تحدّي رجال الفجر — البلدان والمدارس';
   closeModal(); endUnlock(); ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); REV++;
   renderAdmin(); loadSchools();
 }
 async function loadSchools(){
-  try{ const r = await api('/api/admin'); AD.schools = r.schools; AD.loaded = true; AD.err = null; }
+  try{ const r = await api('/api/admin'); AD.countries = r.countries; AD.loaded = true; AD.err = null; }
   catch(e){ AD.err = e; }
-  if (!$('#admin').classList.contains('hidden')) renderAdmin();
+  if (isAdmin() && !$('#admin').classList.contains('hidden')) renderAdmin();
 }
 function renderAdmin(){
-  let html = `<div class="ad-tools"><h2 class="ad-h">المدارس <span class="n">${AD.schools.length}</span></h2>
-      <button class="btn btn-gold" id="adNew">＋ إضافة مدرسة</button></div>`;
+  let html = `<div class="ad-tools"><h2 class="ad-h">البلدان <span class="n">${AD.countries.length}</span><span class="n">${allSchools().length} مدرسة</span></h2>
+      <button class="btn btn-gold" id="adNew">＋ إضافة بلد</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
-  else if (!AD.schools.length) html += `<div class="empty"><div class="big">🏫</div><b>لا توجد مدارس بعد</b>اضغط «إضافة مدرسة» وأعطها بيانات الدخول</div>`;
-  else html += `<div class="ad-list">` + AD.schools.map(s => `
-      <div class="ad-card ${s.disabled ? 'off' : ''}">
-        <div class="ad-main">
-          <div class="ad-name">${esc(s.name)}</div>
-          <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
-          <div class="ad-mail" dir="ltr">${esc(s.email)}</div>
+  else if (!AD.countries.length) html += `<div class="empty"><div class="big">🌍</div><b>لا توجد بلدان بعد</b>اضغط «إضافة بلد» وحدّد مدارسه وبيانات دخولها</div>`;
+  else html += `<div class="ad-list">` + AD.countries.map(c => `
+      <div class="ad-country">
+        <div class="ad-chead">
+          <div class="ad-main">
+            <div class="ad-name">🌍 ${esc(c.name)}</div>
+            <div class="ad-meta">🏫 ${c.schools.length} مدرسة · 👥 ${c.schools.reduce((a, s) => a + s.contestants, 0).toLocaleString('ar')} متسابق</div>
+            <div class="ad-meta">${c.hasLogin ? `👤 المشرف: <span dir="ltr">${esc(c.email)}</span>` : 'بلا حساب مشرف بعد'}</div>
+          </div>
+          <div class="ad-actions"><button class="btn btn-ghost" data-cedit="${c.id}">✏️ تعديل</button><button class="btn btn-ghost" data-cadd="${c.id}">＋ مدرسة</button></div>
         </div>
-        <div class="ad-actions"><button class="btn btn-ghost" data-edit="${s.id}">✏️ تعديل</button></div>
+        ${c.schools.map(s => `<div class="ad-srow ${s.disabled ? 'off' : ''}">
+          <div class="ad-main"><div class="ad-sname">${esc(s.name)}</div>
+            <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'} · <span dir="ltr">${esc(s.email)}</span></div></div>
+          <button class="btn btn-ghost" data-edit="${s.id}" title="تعديل المدرسة">✏️</button></div>`).join('')}
       </div>`).join('') + `</div>`;
   $('#adView').innerHTML = html;
-  $('#adNew').onclick = () => schoolForm();
+  $('#adNew').onclick = () => countryForm();
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
-  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(AD.schools.find(s => s.id === b.dataset.edit)));
+  const findC = id => AD.countries.find(c => c.id === id);
+  $('#adView').querySelectorAll('[data-cedit]').forEach(b => b.onclick = () => countryForm(findC(b.dataset.cedit)));
+  $('#adView').querySelectorAll('[data-cadd]').forEach(b => b.onclick = () => schoolForm(null, findC(b.dataset.cadd)));
+  $('#adView').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(allSchools().find(s => s.id === b.dataset.edit)));
 }
-// new school, or edit one (ex): passwords left empty when editing stay unchanged
-function schoolForm(ex){
-  const pwField = (id, label, hint) => `
-    <div class="field"><label>${label}</label>
-      <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${ex ? 'اتركها فارغة لعدم التغيير' : '6 أحرف على الأقل'}" value="${ex ? '' : genPw()}">
-        <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
-      ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
+
+// new country (supervisor + N schools), or edit a country's supervisor account
+function countryForm(ex){
+  const gen = !ex || !ex.hasLogin;          // a country made from an old school gets its supervisor login here
   let askAge = ex ? ex.askAge !== false : true;
   const m = openModal(`
-    <h3>${ex ? 'تعديل بيانات المدرسة' : 'مدرسة جديدة'}</h3>
-    <p class="msub">${ex ? esc(ex.name) : 'أعطِ المدرسة بيانات الدخول الخاصة بها'}</p>
-    <form id="sForm" novalidate autocomplete="off">
-      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" value="${ex ? esc(ex.name) : ''}" placeholder="مثال: مدرسة الفجر — صندلة"></div>
-      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="school@example.com"></div>
-      ${pwField('sPw', 'كلمة السر', ex ? 'تغيير كلمة السر أو البريد يُخرج أجهزة المدرسة لتدخل بالبيانات الجديدة' : '')}
-      ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل حضور يوم قد مضى، وتفتح التعديل 5 دقائق')}
-      <div class="field"><label>بيانات المتسابق</label>
-        <div class="seg" id="sAge"><button type="button" class="${askAge ? 'on' : ''}" data-age="1">الاسم والعمر</button><button type="button" class="${askAge ? '' : 'on'}" data-age="0">الاسم فقط</button></div>
-        <small class="hint">مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)</small></div>
-      <div class="err" id="sErr"></div>
-      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء المدرسة'}</button>
+    <h3>${ex ? 'تعديل البلد' : 'بلد جديد'}</h3>
+    <p class="msub">${ex ? esc(ex.name) : 'حساب المشرف ثم مدارس البلد — لكل مدرسة بيانات دخول خاصة'}</p>
+    <form id="cForm" novalidate autocomplete="off">
+      <div class="field"><label>اسم البلد</label><input class="input" id="cName" value="${ex ? esc(ex.name) : ''}" placeholder="مثال: الأردن"></div>
+      <div class="fs-h">👤 حساب المشرف على كل المدارس</div>
+      <div class="field"><label>بريد الدخول</label><input class="input" id="cEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="supervisor@example.com"></div>
+      ${pwField('cPw', 'كلمة السر', ex && ex.hasLogin ? 'تغيير كلمة السر أو البريد يُخرج المشرف ليدخل بالبيانات الجديدة' : '', gen)}
+      ${pwField('cEd', 'كلمة سر تعديل يوم سابق', 'لتعديل يوم مضى في أي مدرسة، ولإنهاء التحدي أو إعادته', gen)}
+      ${ageSeg(askAge, ex ? 'الإعداد الافتراضي للمدارس الجديدة في هذا البلد' : 'لكل مدارس البلد — يمكن تغييره لكل مدرسة لاحقاً')}
+      ${ex ? '' : `<div class="fs-h">🏫 المدارس</div>
+      <div class="field"><label>عدد المدارس</label><input class="input" id="cN" type="number" inputmode="numeric" min="1" max="100" value="1" style="max-width:140px"></div>
+      <div id="cRows"></div>`}
+      <div class="err" id="cErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء البلد والمدارس'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
     </form>`, { wide:true });
-  m.querySelector('#sAge').onclick = e => { const b = e.target.closest('[data-age]'); if (!b) return;
-    askAge = b.dataset.age === '1'; m.querySelectorAll('#sAge button').forEach(x => x.classList.toggle('on', x === b)); };
-  m.querySelector('[data-x]').onclick = closeModal;
-  m.querySelectorAll('[data-gen]').forEach(b => b.onclick = () => { m.querySelector('#' + b.dataset.gen).value = genPw(); });
+  bindFormBits(m, v => askAge = v);
+  // school rows: changing the number keeps what was already typed
+  let vals = [];
+  const rowsBox = m.querySelector('#cRows');
+  const keep = () => { vals = [...m.querySelectorAll('.srow-f')].map((r, i) => ({ n: m.querySelector(`#r${i}n`).value, e: m.querySelector(`#r${i}e`).value, p: m.querySelector(`#r${i}p`).value, d: m.querySelector(`#r${i}d`).value })); };
+  const draw = n => {
+    keep();
+    rowsBox.innerHTML = Array.from({ length: n }, (_, i) => { const v = vals[i] || { n:'', e:'', p: genPw(), d: genPw() }; return `
+      <div class="srow-f"><div class="srow-n">مدرسة ${i + 1}</div>
+        <input class="input" id="r${i}n" value="${esc(v.n)}" placeholder="اسم المدرسة">
+        <input class="input" id="r${i}e" type="email" dir="ltr" value="${esc(v.e)}" placeholder="school@example.com">
+        <div class="two-in">
+          <div><small>كلمة السر</small><div class="pw-wrap"><input class="input" id="r${i}p" dir="ltr" autocomplete="new-password" value="${esc(v.p)}"><button type="button" class="pw-gen" data-gen="r${i}p">🎲</button></div></div>
+          <div><small>كلمة سر يوم سابق</small><div class="pw-wrap"><input class="input" id="r${i}d" dir="ltr" autocomplete="new-password" value="${esc(v.d)}"><button type="button" class="pw-gen" data-gen="r${i}d">🎲</button></div></div>
+        </div></div>`; }).join('');
+  };
+  if (!ex){
+    draw(1);
+    const nIn = m.querySelector('#cN');
+    nIn.addEventListener('input', () => { const n = parseInt(arDigits(nIn.value), 10); if (n >= 1 && n <= 100) draw(n); });
+    setTimeout(() => m.querySelector('#cName').focus(), 80);
+  }
+  m.querySelector('#cForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = m.querySelector('#cErr'), btn = m.querySelector('[type=submit]');
+    const body = { action: ex ? 'updateCountry' : 'createCountry', id: ex && ex.id, askAge,
+      name: m.querySelector('#cName').value, email: m.querySelector('#cEmail').value.trim().toLowerCase(),
+      password: m.querySelector('#cPw').value.trim(), editPassword: m.querySelector('#cEd').value.trim() };
+    if (!ex){ keep(); body.schools = vals.map(v => ({ name: v.n, email: v.e.trim().toLowerCase(), password: v.p.trim(), editPassword: v.d.trim() })); }
+    btn.disabled = true; err.textContent = '';
+    try{
+      const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
+      if (ex) Object.assign(ex, r.country); else AD.countries.push(r.country);
+      renderAdmin();
+      const blocks = [];
+      if (!ex || body.password || body.editPassword || body.email !== ex.email)
+        blocks.push({ title: `${r.country.name} — المشرف`, lines: credLines(body.email, body.password, body.editPassword) });
+      if (!ex) r.country.schools.forEach((s, i) => blocks.push({ title: s.name, lines: credLines(s.email, body.schools[i].password, body.schools[i].editPassword) }));
+      if (blocks.length) showCreds(ex ? 'تم الحفظ' : `تم إنشاء ${r.country.name} — ${r.country.schools.length} مدرسة`, blocks);
+      else { closeModal(); toast('تم حفظ التعديلات ✓','ok'); }
+    }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2); }
+  });
+}
+// new school inside a country (country), or edit a school (ex): passwords left empty stay unchanged
+function schoolForm(ex, country){
+  let askAge = ex ? ex.askAge !== false : country.askAge !== false;
+  const m = openModal(`
+    <h3>${ex ? 'تعديل بيانات المدرسة' : 'مدرسة جديدة'}</h3>
+    <p class="msub">${ex ? esc(ex.name) : 'في ' + esc(country.name)}</p>
+    <form id="sForm" novalidate autocomplete="off">
+      <div class="field"><label>اسم المدرسة</label><input class="input" id="sName" value="${ex ? esc(ex.name) : ''}" placeholder="مثال: مدرسة الفجر"></div>
+      <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="school@example.com"></div>
+      ${pwField('sPw', 'كلمة السر', ex ? 'تغيير كلمة السر أو البريد يُخرج أجهزة المدرسة لتدخل بالبيانات الجديدة' : '', !ex)}
+      ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل يوم مضى، وعند إنهاء المسابقة أو إعادتها', !ex)}
+      ${ageSeg(askAge)}
+      <div class="err" id="sErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إضافة المدرسة'}</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`, { wide:true });
+  bindFormBits(m, v => askAge = v);
   if (!ex) setTimeout(() => m.querySelector('#sName').focus(), 80);
   m.querySelector('#sForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'update' : 'create', id: ex && ex.id, askAge, tz: 'Asia/Jerusalem',
-      name: m.querySelector('#sName').value,
-      email: m.querySelector('#sEmail').value.trim().toLowerCase(),
+    const body = { action: ex ? 'update' : 'addSchool', id: ex && ex.id, cid: country && country.id, askAge,
+      name: m.querySelector('#sName').value, email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
     btn.disabled = true; err.textContent = '';
     try{
       const r = await api('/api/admin', { method:'POST', body: JSON.stringify(body) });
-      const i = AD.schools.findIndex(x => x.id === r.school.id);
-      if (i >= 0) AD.schools[i] = r.school; else AD.schools.push(r.school);
+      const c = AD.countries.find(x => x.id === r.school.cid);
+      if (c){ const i = c.schools.findIndex(x => x.id === r.school.id); if (i >= 0) c.schools[i] = r.school; else c.schools.push(r.school); }
       renderAdmin();
-      if (!ex || body.password || body.editPassword || body.email !== ex.email) credentialsCard(r.school, body);
+      if (!ex || body.password || body.editPassword || body.email !== ex.email)
+        showCreds(ex ? 'تم الحفظ' : 'تمت إضافة المدرسة', [{ title: r.school.name, lines: credLines(body.email, body.password, body.editPassword) }]);
       else { closeModal(); toast('تم حفظ التعديلات ✓','ok'); }
-    }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2.code); }
+    }catch(ex2){ btn.disabled = false; err.textContent = adminErr(ex2); }
   });
 }
-// shown once after creating / changing passwords: ready to copy or send to the school
-function credentialsCard(s, body){
-  const lines = [`تحدّي رجال الفجر — ${s.name}`, `الرابط: ${location.origin}`, `البريد: ${s.email}`];
-  if (body.password) lines.push(`كلمة السر: ${body.password}`);
-  if (body.editPassword) lines.push(`كلمة سر تعديل يوم سابق: ${body.editPassword}`);
-  const text = lines.join('\n');
+const credLines = (email, pw, ed) => [`البريد: ${email}`, pw && `كلمة السر: ${pw}`, ed && `كلمة سر تعديل يوم سابق: ${ed}`].filter(Boolean);
+// shown once after creating / changing passwords: each account's block can be copied or sent on its own
+function showCreds(title, blocks){
+  const texts = blocks.map(b => [`تحدّي رجال الفجر — ${b.title}`, `الرابط: ${location.origin}`, ...b.lines].join('\n'));
   const m = openModal(`
     <div style="font-size:44px;text-align:center;margin-bottom:6px">✅</div>
-    <h3>${body.action === 'create' ? 'تم إنشاء المدرسة' : 'تم الحفظ'}</h3>
-    <p class="msub">انسخ البيانات وأرسلها للمدرسة — كلمات السر لا تُعرض مرة أخرى</p>
-    <pre class="creds" dir="auto">${esc(text)}</pre>
-    <div class="actions two"><button class="btn btn-primary btn-xl" data-c="copy">📋 نسخ</button>
-      ${navigator.share ? `<button class="btn btn-gold btn-xl" data-c="share">📤 إرسال</button>` : `<button class="btn btn-ghost btn-xl" data-c="close">تم</button>`}</div>
-    ${navigator.share ? `<button class="btn btn-ghost btn-block" data-c="close" style="margin-top:10px">تم</button>` : ''}`);
+    <h3>${esc(title)}</h3>
+    <p class="msub">أرسل لكل حساب بياناته — كلمات السر لا تُعرض مرة أخرى</p>
+    ${texts.map((t, i) => `<pre class="creds" dir="auto">${esc(t)}</pre>
+      <div class="cred-a"><button class="btn btn-ghost" data-c="copy" data-i="${i}">📋 نسخ</button>${navigator.share ? `<button class="btn btn-ghost" data-c="share" data-i="${i}">📤 إرسال</button>` : ''}</div>`).join('')}
+    ${texts.length > 1 ? `<button class="btn btn-primary btn-block btn-xl" data-c="copy" data-i="all" style="margin-top:6px">📋 نسخ الكل</button>` : ''}
+    <button class="btn btn-ghost btn-block" data-c="close" style="margin-top:10px">تم</button>`, { wide:true });
   m.addEventListener('click', async e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
+    const text = b.dataset.i === 'all' ? texts.join('\n\n') : texts[+b.dataset.i];
     if (b.dataset.c === 'close') closeModal();
     else if (b.dataset.c === 'copy'){ try{ await navigator.clipboard.writeText(text); toast('تم النسخ ✓','ok'); }catch(er){ toast('انسخ النص يدوياً','bad'); } }
     else if (b.dataset.c === 'share'){ try{ await navigator.share({ text }); }catch(er){} }
   });
 }
 $('#adLogout').onclick = () => logout();
+
+/* ================= Country supervisor =================
+   Sees every school of the country and can enter any of them (the same screens as the school),
+   controls the challenge for all schools at once, and views the statistics on demand («اعرض»).
+   Shown statistics belong to the day they were opened: the next day the page starts empty again. */
+const CT = { schools:null, err:null, stats:null, day:null, sf:-1, q:'', limit:PAGE };
+function showCountry(){
+  $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden');
+  $('#adTitle').textContent = profile.name; $('#adSub').textContent = 'لوحة المشرف — كل المدارس';
+  closeModal(); endUnlock(); ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); serverVer = null; REV++;
+  renderCountry(); loadCountry(); window.scrollTo({top:0});
+}
+async function loadCountry(){
+  try{ const r = await api('/api/country?op=schools'); CT.schools = r.schools; CT.err = null; }
+  catch(e){ CT.err = e; }
+  if (isCountry() && !ACT && !$('#admin').classList.contains('hidden')) renderCountry();
+}
+const schoolState = s => !s.started ? 'لم يبدأ التحدي' : s.ended ? `انتهى — ${s.cur} يوم` : `اليوم ${s.cur} من ${s.days}`;
+function renderCountry(){
+  const L = CT.schools;
+  let html = '';
+  if (!L && !CT.err) html = `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
+  else if (!L) html = `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>تحقق من الاتصال<br><button class="btn btn-ghost" id="ctRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
+  else {
+    const st = L.filter(s => s.started), run = st.filter(s => !s.ended);
+    const same = L.length && L.every(s => s.days === L[0].days);
+    html += `<div class="ad-stats"><div class="ad-stat"><b>${L.length}</b><small>مدرسة</small></div>
+      <div class="ad-stat"><b>${L.reduce((a, s) => a + s.contestants, 0).toLocaleString('ar')}</b><small>متسابق</small></div>
+      <div class="ad-stat"><b>${st.length}/${L.length}</b><small>بدأت التحدي</small></div></div>
+    <div class="ct-ctrl"><b>التحكم بالتحدي في كل المدارس</b>
+      <div class="ct-btns">
+        ${st.length < L.length ? `<button class="btn btn-primary" data-ca="start">🚀 بدء التحدي</button>` : ''}
+        ${run.length ? `<button class="btn btn-red" data-ca="end">🏁 إنهاء التحدي</button>` : ''}
+        ${st.length ? `<button class="btn btn-ghost" data-ca="reset">♻️ إعادة التحدي</button>` : ''}
+        <button class="btn btn-ghost" data-ca="days">📅 عدد الأيام: ${same ? L[0].days : 'مختلف'}</button>
+      </div>
+      <small class="hint">تستطيع كل مدرسة أيضاً تغيير ذلك لنفسها من قائمتها</small></div>
+    <h2 class="ad-h ct-h">المدارس</h2>
+    <div class="ad-list">${L.map(s => `
+      <div class="ad-card"><div class="ad-main"><div class="ad-name">${esc(s.name)}</div>
+        <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${schoolState(s)}</div></div>
+        <div class="ad-actions"><button class="btn btn-primary" data-in="${s.id}">دخول</button></div></div>`).join('')}</div>
+    <h2 class="ad-h ct-h">الإحصائيات</h2><div id="ctStats"></div>`;
+  }
+  const v = $('#adView'); v.innerHTML = html;
+  const rt = $('#ctRetry'); if (rt) rt.onclick = () => { CT.err = null; renderCountry(); loadCountry(); };
+  v.querySelectorAll('[data-in]').forEach(b => b.onclick = () => enterSchool(b.dataset.in));
+  v.querySelectorAll('[data-ca]').forEach(b => b.onclick = () => countryAction(b.dataset.ca));
+  renderStats();
+}
+function renderStats(){
+  const box = $('#ctStats'); if (!box) return;
+  if (CT.day && CT.day !== todayStr()){ CT.stats = null; CT.day = null; }     // never show yesterday's results as today's
+  if (!CT.stats){
+    box.innerHTML = `<button class="btn btn-gold btn-block btn-xl" id="ctShow">📊 اعرض</button>
+      <p class="msub" style="text-align:center;margin-top:8px">نتائج كل المدارس حتى هذه اللحظة: الأسماء والأعمار والمدارس والترتيب</p>`;
+    $('#ctShow').onclick = loadStats; return;
+  }
+  const d = CT.stats, time = new Date(d.at).toLocaleTimeString('ar', { hour:'numeric', minute:'2-digit' });
+  box.innerHTML = `<div class="ct-at"><span>النتائج حتى الساعة <b>${time}</b></span><button class="btn btn-ghost" id="ctRe">↻ تحديث</button><button class="btn btn-ghost" id="ctPdf">📄 PDF</button></div>
+    <div class="table-card"><table class="tbl-s"><thead><tr><th>المدرسة</th><th>المتسابقون</th><th>حضور اليوم</th><th>الحالة</th></tr></thead><tbody>
+      ${d.schools.map(s => `<tr><td><div class="nm">${esc(s.name)}</div></td><td>${s.contestants.toLocaleString('ar')}</td><td>${s.today ? s.presentToday.toLocaleString('ar') : '—'}</td><td class="sc">${schoolState(s)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="ct-filter"><select class="input" id="ctSf"><option value="-1">كل المدارس (${d.students.length.toLocaleString('ar')})</option>
+      ${d.schools.map((s, i) => `<option value="${i}" ${CT.sf === i ? 'selected' : ''}>${esc(s.name)} (${s.contestants})</option>`).join('')}</select>
+      <div class="search">${searchSvg}<input class="input" id="ctQ" type="search" placeholder="ابحث عن اسم..." value="${esc(CT.q)}" autocomplete="off"></div></div>
+    <div id="ctTable"></div>`;
+  $('#ctRe').onclick = loadStats;
+  $('#ctPdf').onclick = countryPdfChoose;
+  $('#ctSf').onchange = e => { CT.sf = +e.target.value; CT.limit = PAGE; renderStatsTable(); };
+  $('#ctQ').oninput = e => { CT.q = e.target.value; CT.limit = PAGE; renderStatsTable(); };
+  renderStatsTable();
+}
+async function loadStats(){
+  const b = $('#ctShow') || $('#ctRe'); if (b){ b.disabled = true; b.textContent = 'جارٍ التحميل…'; }
+  try{
+    CT.stats = await api('/api/country?op=stats'); CT.day = todayStr(); CT.limit = PAGE;
+    if (CT.sf >= CT.stats.schools.length) CT.sf = -1;
+  }catch(e){ toast('تعذّر تحميل الإحصائيات — تحقق من الاتصال','bad'); }
+  renderStats();
+}
+// students = [name, age, schoolIndex, present, absent, generalRank]; one school → ranked again inside it
+function statsRows(sf){
+  const d = CT.stats;
+  if (sf < 0) return d.students.map(s => ({ s, rank: s[5] }));
+  let prev = -1, rank = 0;
+  return d.students.filter(s => s[2] === sf).map((s, i) => { if (s[3] !== prev){ rank = i + 1; prev = s[3]; } return { s, rank }; });
+}
+const statsAge = sf => sf < 0 ? CT.stats.schools.some(s => s.askAge) : CT.stats.schools[sf].askAge;
+function renderStatsTable(){
+  const el = $('#ctTable'); if (!el) return;
+  const d = CT.stats, sf = CT.sf, nq = norm(CT.q.trim()), age = statsAge(sf);
+  let rows = statsRows(sf);
+  if (nq) rows = rows.filter(r => norm(r.s[0]).includes(nq));
+  let html = `<div class="table-card"><table><thead><tr><th>${sf < 0 ? 'المرتبة' : 'في المدرسة'}</th><th>اسم الطالب</th>${age ? '<th>العمر</th>' : ''}<th>${sf < 0 ? 'المدرسة' : 'العامة'}</th><th>حضور</th><th>غياب</th></tr></thead><tbody>`;
+  rows.slice(0, CT.limit).forEach(({ s, rank }) => {
+    html += `<tr><td><span class="rank ${s[3] > 0 && rank <= 3 ? 'r' + rank : ''}">${rank}</span></td><td><div class="nm">${esc(s[0])}</div></td>
+      ${age ? `<td>${s[1] ?? '—'}</td>` : ''}<td class="sc">${sf < 0 ? esc(d.schools[s[2]].name) : s[5]}</td>
+      <td><span class="days-pill">${s[3]}</span></td><td>${s[4]}</td></tr>`;
+  });
+  if (!rows.length) html += `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">${nq ? 'لا توجد نتائج للبحث' : 'لا يوجد متسابقون'}</td></tr>`;
+  el.innerHTML = html + `</tbody></table></div>` + moreBtn(Math.min(CT.limit, rows.length), rows.length);
+  const mb = el.querySelector('[data-more]'); if (mb) mb.onclick = () => { CT.limit += PAGE; renderStatsTable(); };
+}
+
+// start / end / restart / length — for every school at once
+const countryPost = body => api('/api/country', { method:'POST', body: JSON.stringify(body) });
+function countryAction(a){
+  const L = CT.schools || [];
+  if (a === 'start') return countryStart(L);
+  if (a === 'days') return countryDays(L);
+  const end = a === 'end';
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">${end ? '🏁' : '♻️'}</div>
+    <h3>${end ? 'إنهاء التحدي في كل المدارس؟' : 'إعادة التحدي في كل المدارس؟'}</h3>
+    <p class="msub">${end ? 'تُعتمد النتائج الحالية في كل مدرسة بدأت، ولا يُسجَّل حضور لأيام جديدة.'
+      : '<b style="color:var(--red)">يُحذف:</b> كل سجلات الحضور في كل المدارس.<br><b style="color:var(--green)">يبقى محفوظاً:</b> أسماء المتسابقين وبياناتهم.'}</p>
+    <form id="caForm" novalidate>
+      <div class="field"><label>كلمة سر تعديل يوم سابق</label><input class="input" id="caCode" type="password" dir="ltr" autocomplete="off" placeholder="••••••••"></div>
+      <div class="err" id="caErr"></div>
+      <div class="actions two"><button class="btn btn-red btn-xl" type="submit">${end ? 'نعم، إنهاء' : 'نعم، إعادة'}</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  m.querySelector('[data-x]').onclick = closeModal;
+  setTimeout(() => m.querySelector('#caCode').focus(), 80);
+  m.querySelector('#caForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = m.querySelector('#caCode').value.trim(), err = m.querySelector('#caErr'), btn = m.querySelector('[type=submit]');
+    if (!code){ err.textContent = 'أدخل كلمة السر'; return; }
+    btn.disabled = true; err.textContent = '';
+    try{
+      const r = await countryPost({ action: a, code });
+      closeModal(); CT.stats = null; loadCountry();
+      toast(end ? `انتهى التحدي في ${r.done} مدرسة 🏆` : `أُعيد التحدي في ${r.done} مدرسة — الأسماء محفوظة ✓`, 'ok');
+    }catch(ex){ btn.disabled = false; err.textContent = ex.status === 403 ? 'كلمة السر غير صحيحة' : 'تعذّر التنفيذ — تحقق من الاتصال'; }
+  });
+}
+function countryStart(L){
+  const wait = L.filter(s => !s.started), today = todayStr();
+  const back = Math.min(...wait.map(s => s.days)) - 1;
+  const t = new Date(toUTC(today) - back * 864e5), minDate = t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">🚀</div>
+    <h3>بدء التحدي</h3>
+    <p class="msub">يبدأ في ${wait.length} مدرسة لم تبدأ بعد${wait.length < L.length ? ' — المدارس التي بدأت لا تتأثر' : ''}</p>
+    <form id="csForm" novalidate>
+      <div class="field"><label>تاريخ اليوم الأول</label><input class="input" id="csDate" type="date" value="${today}" min="${minDate}" max="${today}">
+        <small class="hint">إن بدأ التحدي قبل اليوم (على الورق) اختر تاريخ يومه الأول — تُفتح الأيام السابقة 48 ساعة لإدخالها</small></div>
+      <div class="err" id="csErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">ابدأ</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelector('#csForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const date = m.querySelector('#csDate').value, err = m.querySelector('#csErr'), btn = m.querySelector('[type=submit]');
+    if (!date || date > today || date < minDate){ err.textContent = 'اختر تاريخاً بين ' + minDate + ' واليوم'; return; }
+    btn.disabled = true; err.textContent = '';
+    try{ const r = await countryPost({ action:'start', date }); closeModal(); loadCountry(); toast(`انطلق التحدي في ${r.done} مدرسة 🎉`, 'ok'); }
+    catch(ex){ btn.disabled = false; err.textContent = ex.code === 'bad_date' ? 'التاريخ غير صحيح' : 'تعذّر التنفيذ — تحقق من الاتصال'; }
+  });
+}
+function countryDays(L){
+  const min = Math.max(1, ...L.filter(s => s.started && !s.ended).map(s => s.cur));
+  const m = openModal(`
+    <h3>عدد أيام التحدي</h3><p class="msub">لكل المدارس — ويمكن لكل مدرسة تغييره لنفسها</p>
+    <form id="cdForm" novalidate>
+      <div class="field"><input class="input" id="cdN" type="number" inputmode="numeric" min="${min}" max="${MAX_DAYS}" value="${L.length ? L[0].days : DEFAULT_DAYS}">
+        ${min > 1 ? `<small class="hint">لا يقل عن ${min} — يوم وصلت إليه مدرسة</small>` : ''}</div>
+      <div class="err" id="cdErr"></div>
+      <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">حفظ</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelector('#cdForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const n = parseInt(arDigits(m.querySelector('#cdN').value), 10), err = m.querySelector('#cdErr'), btn = m.querySelector('[type=submit]');
+    if (!(n >= min && n <= MAX_DAYS)){ err.textContent = `اختر عدداً من ${min} إلى ${MAX_DAYS}`; return; }
+    btn.disabled = true; err.textContent = '';
+    try{ await countryPost({ action:'days', n }); closeModal(); loadCountry(); toast(`مدة التحدي ${n} يوماً في كل المدارس ✓`, 'ok'); }
+    catch(ex){ btn.disabled = false; err.textContent = ex.code === 'days_too_short' ? `لا يمكن أقل من ${ex.data.min} يوماً` : 'تعذّر الحفظ — تحقق من الاتصال'; }
+  });
+}
+
+// enter a school: exactly the school's own screens; the bar on top leads back
+function enterSchool(id){
+  const s = (CT.schools || []).find(x => x.id === id); if (!s) return;
+  ACT = s.id; ACT_NAME = s.name; setAgeMode(s.askAge);
+  UI.day = null; UI.tab = 'attendance'; UI.limit = PAGE; UI.rmode = 'school'; UI.q = ''; UI.tq = '';
+  loadSchool(); showApp(); window.scrollTo({top:0}); flush(); pull();
+}
+async function leaveSchool(){
+  closeModal();
+  if (outbox.length){
+    await flush();
+    if (outbox.length){
+      const ok = await confirmBox({ title:'تغييرات لم تُرسل بعد', msg:`يوجد ${outbox.length} تسجيل لم يصل إلى الخادم بعد بسبب الاتصال. يبقى محفوظاً على هذا الهاتف ويُرسل عند دخول المدرسة مرة أخرى.`, ok:'رجوع', okCls:'btn-primary' });
+      if (!ok) return;
+    }
+  }
+  showCountry();
+}
+$('#asAdminBack').onclick = () => leaveSchool();
+
+// PDF: one school or all of them — a ranking table (the full day-by-day sheet is inside each school)
+function countryPdfChoose(){
+  const d = CT.stats;
+  const m = openModal(`<h3>ملف PDF</h3><p class="msub">جدول الترتيب — حتى الساعة ${esc(new Date(d.at).toLocaleTimeString('ar', { hour:'numeric', minute:'2-digit' }))}</p>
+    <button class="menu-item" data-k="-1"><span class="mi">🌍</span>كل المدارس — ${d.students.length.toLocaleString('ar')} متسابق</button>
+    ${d.schools.map((s, i) => `<button class="menu-item" data-k="${i}"><span class="mi">🏫</span>${esc(s.name)} — ${s.contestants}</button>`).join('')}
+    <button class="btn btn-ghost btn-block" data-k="close" style="margin-top:4px">إغلاق</button>`);
+  m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; closeModal(); if (b.dataset.k !== 'close') exportCountryPdf(+b.dataset.k); });
+}
+async function exportCountryPdf(sf){
+  if (pdfBusy) return;
+  const d = CT.stats, rows = statsRows(sf);
+  if (!rows.length){ toast('لا يوجد متسابقون','bad'); return; }
+  pdfBusy = true; toast('جارٍ تجهيز ملف PDF…');
+  const box = document.createElement('div');
+  try{
+    await pdfLibs();
+    const W = 794, H = 1123, ROWS = 36, age = statsAge(sf), all = sf < 0;
+    const title = all ? `${profile.name} — كل المدارس` : d.schools[sf].name;
+    const sub = 'النتائج حتى ' + new Date(d.at).toLocaleString('ar', { day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit' });
+    const pages = [];
+    if (all && d.schools.length > 1)
+      pages.push(`<table><thead><tr><th style="width:40px">#</th><th>المدرسة</th><th style="width:90px">المتسابقون</th><th style="width:90px">حضور اليوم</th><th style="width:150px">الحالة</th></tr></thead><tbody>
+        ${d.schools.map((s, i) => `<tr><td>${i + 1}</td><td class="n">${esc(s.name)}</td><td>${s.contestants}</td><td>${s.today ? s.presentToday : '—'}</td><td>${schoolState(s)}</td></tr>`).join('')}</tbody></table>`);
+    const head = `<tr><th style="width:${all ? 56 : 76}px">${all ? 'المرتبة' : 'في المدرسة'}</th><th>اسم الطالب</th>${age ? '<th style="width:48px">العمر</th>' : ''}<th style="width:${all ? 190 : 64}px">${all ? 'المدرسة' : 'العامة'}</th><th style="width:54px">حضور</th><th style="width:54px">غياب</th></tr>`;
+    for (let i = 0; i < rows.length; i += ROWS)
+      pages.push(`<table><thead>${head}</thead><tbody>${rows.slice(i, i + ROWS).map(({ s, rank }) => `<tr><td>${rank}</td><td class="n">${esc(s[0])}</td>${age ? `<td>${s[1] ?? ''}</td>` : ''}<td class="${all ? 'n' : ''}">${all ? esc(d.schools[s[2]].name) : s[5]}</td><td class="t">${s[3]}</td><td>${s[4]}</td></tr>`).join('')}</tbody></table>`);
+    box.style.cssText = 'position:fixed;left:-20000px;top:0;direction:rtl';
+    box.innerHTML = `<style>
+      .pp{width:${W}px;height:${H}px;background:#fff;padding:30px 28px;box-sizing:border-box;font-family:Tajawal,sans-serif;color:#0b2a20;display:flex;flex-direction:column}
+      .pp h1{margin:0;font-size:22px;font-weight:900;color:#0b4a35}
+      .pp .hd{border-bottom:3px solid #e6a92e;padding-bottom:8px;margin-bottom:12px}
+      .pp .sub{font-size:13px;color:#4b6b5f;margin-top:4px}
+      .pp table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13px}
+      .pp th,.pp td{border:1px solid #c9d8d1;text-align:center;height:26px;padding:0 4px}
+      .pp th{background:#0b4a35;color:#fff;font-weight:800;font-size:12px}
+      .pp td.n{text-align:right;padding:0 8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pp tr:nth-child(even) td{background:#f7faf9}
+      .pp td.t{font-weight:900;color:#138a4f;background:#eefaf3!important}
+      .pp .ft{margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#6b857b;padding-top:6px}
+    </style>` + pages.map((p, pi) => `<div class="pp"><div class="hd"><h1>${esc(title)}</h1><div class="sub">تحدّي رجال الفجر · ${esc(sub)}</div></div>${p}
+      <div class="ft"><span>الترتيب حسب عدد أيام الحضور</span><span>صفحة ${pi + 1} من ${pages.length}</span></div></div>`).join('');
+    document.body.appendChild(box);
+    await pagesToPdf(box, 'portrait', 1.5, `rijalalfjr-${all ? 'all' : 'school'}-${todayStr()}.pdf`, 'نتائج ' + title);
+  }catch(e){
+    console.error(e);
+    toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','bad');
+  }finally{ box.remove(); pdfBusy = false; }
+}
 
 /* ================= Logout ================= */
 async function logout(){
@@ -1829,6 +2262,7 @@ async function logout(){
   if (ACT && !outbox.length && !isAdmin()) ['base','ver'].forEach(k => lsSet(skey(k), null));
   endUnlock();
   token = null; profile = null; ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); serverVer = null; REV++;
+  CT.schools = CT.stats = CT.day = null; CR.data = CR.sid = CR.tried = null;
   lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null);
   try{ await fetch('/api/session', { method:'DELETE' }); }catch(e){}
   $('#lgCode').value = ''; $('#lgErr').textContent = ''; showLogin();
@@ -1841,11 +2275,20 @@ window.addEventListener('online', () => { if (token){ flush(); pull(); } });
 
 /* ================= Boot ================= */
 (async function boot(){
-  if (isAuthed() && profile){ enterAfterLogin(); return; }
-  // no local token (e.g. Safari cleared storage) → try restoring from the 50-day cookie
+  if (isAuthed() && profile){ enterAfterLogin(); refreshSession(); return; }
+  // no local token (e.g. Safari cleared storage) → try restoring from the saved cookie
   try{ const r = await api('/api/session'); setSession(r); enterAfterLogin(); }
   catch(e){ showLogin(); }
 })();
+// quietly refresh the login: once the challenge starts it lasts the challenge + 20 days, and the profile stays current
+async function refreshSession(){
+  try{
+    const r = await api('/api/session');
+    if (!token || !profile || !r.profile || r.profile.role !== profile.role) return;
+    token = r.token; Object.assign(profile, r.profile);
+    lsSet(TOKEN_KEY, token); lsSet(PROFILE_KEY, JSON.stringify(profile));
+  }catch(e){}
+}
 })();
 </script>
 </body>

@@ -82,6 +82,28 @@ button{cursor:pointer;border:0;background:none}
 .page{padding:16px}
 .page-title{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
 .page-title h2{margin:0;font-size:24px;font-weight:900}
+.xl-btn{padding:8px 14px;font-size:14px;border-radius:12px}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.st3 > *{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;font:inherit;color:inherit}
+.st3 b{display:block;font-size:22px;font-weight:900;line-height:1.2;color:var(--navy)}
+.st3 small{color:var(--muted);font-weight:700;font-size:12.5px}
+.st3 .ok b{color:var(--green)}
+.st3 .no b{color:var(--red)}
+.st3 button.no{cursor:pointer;border-style:dashed;border-color:#f0b4b4}
+.st3 button.no.on{background:var(--red-bg);border-style:solid}
+.seg.seg4{grid-template-columns:repeat(4,1fr)}
+.seg.seg4 button{padding:10px 2px;font-size:14px}
+.rp-seg{margin-bottom:8px}
+.rp-step{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:6px;margin-bottom:12px}
+.rp-step > div{flex:1;text-align:center;line-height:1.3}
+.rp-step b{display:block;font-size:16px;font-weight:900;color:var(--navy)}
+.rp-step small{color:var(--muted);font-size:12.5px;font-weight:700}
+.rp-step button{width:44px;height:44px;border-radius:12px;background:var(--surface-2);font-size:24px;font-weight:900;color:var(--navy)}
+.rp-step button:disabled{opacity:.3}
+.rp-range{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.rp-range small{display:block;color:var(--muted);font-weight:800;font-size:12.5px;margin-bottom:4px}
+.rp-range .input{height:46px;padding:0 10px;font-size:14px}
+.rp-day{text-align:center;color:var(--muted);font-weight:700;margin:0 0 10px}
 
 /* day strip */
 .day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -721,13 +743,7 @@ function setPresent(id, d, val){
   if (isClosed(d) && unlocked()) op.u = UNLOCK.token;
   commit(op);
 }
-const ranked = memo(() => {
-  const list = S.contestants.map(c => ({ c, n: presentCount(c.id) }))
-    .sort((a,b) => b.n - a.n || byName(a.c, b.c));
-  let prev = null, rank = 0;
-  list.forEach((r,i) => { if (r.n !== prev){ rank = i+1; prev = r.n; } r.rank = rank; });
-  return list;
-});
+
 const initial = name => (String(name).trim()[0] || '؟');
 const moreBtn = (shown, total) => total > shown
   ? `<button class="btn btn-ghost btn-block more-btn" data-more>عرض المزيد (${total - shown} متبقٍ)</button>` : '';
@@ -992,6 +1008,13 @@ function renderAttendance(){
     }
     html += `<div class="day-head"><span class="lbl">${isToday?'📍 اليوم الحالي':'📅 يوم سابق'} — يوم ${UI.day}</span><span class="date">${dayDate(UI.day)}</span></div>
       <div class="day-strip" id="dayStrip">${pills.join('')}</div>`;
+    // the selected day at a glance: everyone / present / not present (tap "not present" to list them)
+    if (S.contestants.length){
+      const n = S.contestants.length, p = presentSet(UI.day).size;
+      html += `<div class="st3"><div><b>${n.toLocaleString('ar')}</b><small>المشاركون</small></div>
+        <div class="ok"><b>${p.toLocaleString('ar')}</b><small>${isToday ? 'حضروا اليوم' : 'حضروا'}</small></div>
+        <button type="button" class="no ${UI.absentOnly ? 'on' : ''}" id="absentTile"><b>${(n - p).toLocaleString('ar')}</b><small>${isToday ? 'لم يحضروا بعد' : 'لم يحضروا'}</small></button></div>`;
+    }
   }
 
   if (!S.contestants.length){
@@ -1066,6 +1089,7 @@ function bindAttendance(){
   }
   view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; UI.limit = PAGE; saveUI(); renderAttendance(); });
   const ab = $('#absentBtn'); if (ab) ab.onclick = () => { UI.absentOnly = !UI.absentOnly; renderAttendance(); };
+  const at = $('#absentTile'); if (at) at.onclick = () => { UI.absentOnly = !UI.absentOnly; UI.filter = 'all'; UI.limit = PAGE; renderAttendance(); };
   view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => fillOpen(UI.day) ? quickMark(r.dataset.id) : markDialog(r.dataset.id));
   const fd = $('#fillDone'); if (fd) fd.onclick = finishFill;
   bindMore(renderAttendance);
@@ -1285,50 +1309,112 @@ async function loadCountryRank(){
   if (sid === ACT && UI.tab === 'ranking' && !$('#app').classList.contains('hidden') && !document.querySelector('.overlay')) renderRanking();
 }
 const multiSchool = () => !!(CR.sid === ACT && CR.data && CR.data.schools > 1);
+/* ---- Ranking period: all days (default), one week, one day, or from–to ----
+   Only reads the attendance already on the phone: nothing is written or changed. */
+function period(){
+  const L = started() ? curDay() : 0, p = UI.rp || (UI.rp = { mode:'all' });
+  if (!L || p.mode === 'all') return { mode:'all', a:1, b:L, label:'كل الأيام' };
+  if (p.mode === 'week'){
+    const W = Math.ceil(L / 7); p.w = Math.min(Math.max(1, p.w || W), W);
+    const a = (p.w - 1) * 7 + 1, b = Math.min(p.w * 7, L);
+    return { mode:'week', a, b, w:p.w, W, label:`الأسبوع ${p.w}` };
+  }
+  if (p.mode === 'day'){ p.d = Math.min(Math.max(1, p.d || L), L); return { mode:'day', a:p.d, b:p.d, label:`اليوم ${p.d}` }; }
+  let a = Math.min(Math.max(1, p.a || 1), L), b = Math.min(Math.max(1, p.b || L), L);
+  if (a > b) [a, b] = [b, a];
+  return { mode:'range', a, b, label: a === b ? `اليوم ${a}` : `الأيام ${a}–${b}` };
+}
+// [{ c, n: days present, x: days absent }] for days a..b, best first (same rank for the same count)
+const rankedRange = memo(key => {
+  const [a, b] = key.split('-').map(Number);
+  const list = S.contestants.map(c => {
+    const s = S.att[c.id] || ''; let n = 0, x = 0;
+    for (let d = a; d <= b; d++){ if (s[d - 1] === '1') n++; else if (isClosed(d)) x++; }
+    return { c, n, x };
+  }).sort((p, q) => q.n - p.n || byName(p.c, q.c));
+  let prev = null, rank = 0;
+  list.forEach((r, i) => { if (r.n !== prev){ rank = i + 1; prev = r.n; } r.rank = rank; });
+  return list;
+});
+const rankRows = (per, cat) => {
+  const all = rankedRange(per.a + '-' + per.b);
+  const rows = (cat === 'all' ? all : all.filter(r => catOf(r.c.age) === cat)).map(r => Object.assign({}, r));
+  let prev = null;     // ranks are recalculated inside the selected category
+  rows.forEach((r, i) => { if (r.n !== prev){ r.rank = i + 1; prev = r.n; } else r.rank = rows[i - 1].rank; });
+  return rows;
+};
+const shortDate = n => started() ? new Date(toUTC(S.startDate) + (n - 1) * 864e5).toLocaleDateString('ar', { day:'numeric', month:'long', timeZone:'UTC' }) : '';
+const perDates = per => per.a === per.b ? shortDate(per.a) : `${shortDate(per.a)} – ${shortDate(per.b)}`;
+function periodBar(per){
+  const L = started() ? curDay() : 0; if (!L) return '';
+  const tabs = [['all','كل الأيام'], ['week','أسبوعي'], ['day','يوم'], ['range','من – إلى']];
+  let h = `<div class="seg seg4 rp-seg">${tabs.map(([k, l]) => `<button type="button" data-rpm="${k}" class="${per.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const step = (t, s, back, next) => `<div class="rp-step"><button type="button" data-rps="-1" ${back ? '' : 'disabled'} aria-label="السابق">›</button>
+    <div><b>${t}</b><small>${s}</small></div><button type="button" data-rps="1" ${next ? '' : 'disabled'} aria-label="التالي">‹</button></div>`;
+  if (per.mode === 'week') h += step(`الأسبوع ${per.w}`, `الأيام ${per.a}–${per.b} · ${perDates(per)}`, per.w > 1, per.w < per.W);
+  if (per.mode === 'day') h += step(`اليوم ${per.a}`, shortDate(per.a), per.a > 1, per.a < L);
+  if (per.mode === 'range'){
+    const opts = v => Array.from({ length: L }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>يوم ${i + 1} · ${shortDate(i + 1)}</option>`).join('');
+    h += `<div class="rp-range"><label><small>من</small><select class="input" data-rpr="a">${opts(per.a)}</select></label>
+      <label><small>إلى</small><select class="input" data-rpr="b">${opts(per.b)}</select></label></div>`;
+  }
+  return h;
+}
 function renderRanking(){
   loadCountryRank();
-  let html = `<div class="page-title"><h2>المراتب</h2></div>`;
+  let html = `<div class="page-title"><h2>المراتب</h2>${S.contestants.length ? `<button class="btn btn-ghost xl-btn" id="xlBtn">⬇️ Excel</button>` : ''}</div>`;
   if (multiSchool()) html += `<div class="seg rk-seg"><button type="button" data-rm="school" class="${UI.rmode !== 'country' ? 'on' : ''}">ترتيب المدرسة</button><button type="button" data-rm="country" class="${UI.rmode === 'country' ? 'on' : ''}">الترتيب العام</button></div>`;
   if (multiSchool() && UI.rmode === 'country') return renderCountryRank(html);
-  const all = ranked();
-  if (!all.length){
+  if (!S.contestants.length){
     view.innerHTML = html + `<div class="empty"><div class="big">🏆</div><b>لا يوجد متسابقون</b>أضف متسابقين من صفحة الحضور</div>`; bindRankMode(); return;
   }
-  html += chipsHtml(UI.rfilter, 'data-rf');
-
-  // ranks are recalculated inside the selected category
-  const rows = (UI.rfilter === 'all' ? all : all.filter(r => catOf(r.c.age) === UI.rfilter)).map(r => Object.assign({}, r));
-  let prev = null;
-  rows.forEach((r,i) => { if (r.n !== prev){ r.rank = i+1; prev = r.n; } else r.rank = rows[i-1].rank; });
-
-  // podium: always visible, live top 3 (only contestants with at least one day)
-  const top = rows.filter(r => r.n > 0).slice(0,3);
-  const order = [top[1], top[0], top[2]];
+  const per = period(), len = per.b - per.a + 1, isAll = per.mode === 'all', isDay = per.mode === 'day';
+  html += periodBar(per) + chipsHtml(UI.rfilter, 'data-rf');
+  const rows = rankRows(per, UI.rfilter);
   const scope = !ASK_AGE ? 'جميع المتسابقين' : UI.rfilter === 'all' ? 'جميع الفئات' : 'فئة ' + CATS[UI.rfilter].label;
-  let conf = '';
-  if (S.ended){
-    const colors = ['#f4b73f','#ffffff','#3ccf91','#ec6aa0','#3a86ff','#ffd877'];
-    for (let i=0;i<36;i++) conf += `<i style="left:${Math.random()*100}%;background:${colors[i%colors.length]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*3}s;transform:rotate(${Math.random()*360}deg)"></i>`;
+
+  if (started()){
+    const came = rows.filter(r => r.n > 0).length;
+    html += `<div class="st3"><div><b>${rows.length.toLocaleString('ar')}</b><small>المشاركون</small></div>
+      <div class="ok"><b>${came.toLocaleString('ar')}</b><small>${isDay ? 'حضروا' : 'حضروا ولو يوماً'}</small></div>
+      <div class="no"><b>${(rows.length - came).toLocaleString('ar')}</b><small>${isDay ? 'لم يحضروا' : 'لم يحضروا أبداً'}</small></div></div>`;
   }
-  html += `<div class="podium-wrap ${S.ended?'final':''}"><div class="confetti">${conf}</div>
-    <h3>${S.ended ? '🏆 منصة التكريم' : '🏅 المتصدرون الآن'}</h3>
-    <p class="s">${S.ended ? `الفائزون في ${scope} — ${S.endDay} يوم` : started() ? `${scope} · تتحدّث مباشرة مع كل تسجيل حضور` : `${scope} · تبدأ المنافسة بعد بدء المسابقة`}</p>
-    <div class="podium">${order.map((r,i) => {
-      const pos = [2,1,3][i];
-      if (!r) return `<div class="pod p${pos} empty-pod"><div class="crown"></div><div class="pav">؟</div>
-        <div class="pn">—</div><div class="pd">بانتظار متسابق</div><div class="block">${pos}</div></div>`;
-      const rk = Math.min(r.rank,3);
-      return `<div class="pod p${pos}"><div class="crown">${rk===1?'👑':rk===2?'🥈':'🥉'}</div>
-        <div class="pav pav${rk}">${esc(initial(r.c.name))}</div>
-        <div class="pn">${esc(r.c.name)}</div>
-        <div class="pd">${r.n} يوم حضور</div>
-        <div class="block">${r.rank}</div></div>`;
-    }).join('')}</div></div>`;
+
+  // podium: the live top 3 (only contestants with at least one day); for one day everyone present is first, so no podium
+  if (!isDay){
+    const top = rows.filter(r => r.n > 0).slice(0, 3);
+    const order = [top[1], top[0], top[2]];
+    const final = S.ended && isAll;
+    let conf = '';
+    if (final){
+      const colors = ['#f4b73f','#ffffff','#3ccf91','#ec6aa0','#3a86ff','#ffd877'];
+      for (let i=0;i<36;i++) conf += `<i style="left:${Math.random()*100}%;background:${colors[i%colors.length]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*3}s;transform:rotate(${Math.random()*360}deg)"></i>`;
+    }
+    const title = final ? '🏆 منصة التكريم' : isAll ? '🏅 المتصدرون الآن' : per.mode === 'week' ? `🏅 أبطال الأسبوع ${per.w}` : `🏅 أبطال ${per.label}`;
+    const sub = final ? `الفائزون في ${scope} — ${S.endDay} يوم` : !started() ? `${scope} · تبدأ المنافسة بعد بدء المسابقة`
+      : isAll ? `${scope} · تتحدّث مباشرة مع كل تسجيل حضور` : `${scope} · ${perDates(per)}`;
+    html += `<div class="podium-wrap ${final ? 'final' : ''}"><div class="confetti">${conf}</div>
+      <h3>${title}</h3><p class="s">${sub}</p>
+      <div class="podium">${order.map((r,i) => {
+        const pos = [2,1,3][i];
+        if (!r) return `<div class="pod p${pos} empty-pod"><div class="crown"></div><div class="pav">؟</div>
+          <div class="pn">—</div><div class="pd">بانتظار متسابق</div><div class="block">${pos}</div></div>`;
+        const rk = Math.min(r.rank,3);
+        return `<div class="pod p${pos}"><div class="crown">${rk===1?'👑':rk===2?'🥈':'🥉'}</div>
+          <div class="pav pav${rk}">${esc(initial(r.c.name))}</div>
+          <div class="pn">${esc(r.c.name)}</div>
+          <div class="pd">${isAll ? `${r.n} يوم حضور` : `${r.n} من ${len} أيام`}</div>
+          <div class="block">${r.rank}</div></div>`;
+      }).join('')}</div></div>`;
+  } else html += `<p class="rp-day">📅 ${esc(scope)} · ${shortDate(per.a)}</p>`;
+
   html += `<div class="table-card"><table><thead><tr><th>المرتبة</th><th>اسم الطالب</th>${ASK_AGE ? '<th>العمر</th><th>الفئة</th>' : ''}</tr></thead><tbody>`;
   rows.slice(0, UI.limit).forEach(r => {
     const k = catOf(r.c.age), rc = r.rank<=3 ? 'r'+r.rank : '';
-    html += `<tr class="${r.rank===1 && r.n>0?'top1':''}"><td><span class="rank ${r.n>0?rc:''}">${r.rank}</span></td>
-      <td><div class="nm">${esc(r.c.name)}</div><div class="cnt"><span class="days-pill">${r.n}</span> يوم حضور</div></td>
+    const cnt = isDay ? (r.n ? '<span class="badge b-present">✓ حاضر</span>' : isClosed(per.a) ? '<span class="badge b-absent">غائب</span>' : '<span class="badge b-pending">لم يُسجّل</span>')
+      : isAll ? `<span class="days-pill">${r.n}</span> يوم حضور` : `<span class="days-pill">${r.n}</span> من ${len} أيام`;
+    html += `<tr class="${r.rank===1 && r.n>0 && !isDay?'top1':''}"><td><span class="rank ${r.n>0?rc:''}">${r.rank}</span></td>
+      <td><div class="nm">${esc(r.c.name)}</div><div class="cnt">${cnt}</div></td>
       ${ASK_AGE ? `<td>${r.c.age}</td><td><span class="badge b-${k}">${CATS[k].label}</span></td>` : ''}</tr>`;
   });
   if (!rows.length) html += `<tr><td colspan="${ASK_AGE ? 4 : 2}" style="text-align:center;color:var(--muted);padding:24px">لا يوجد متسابقون في هذه الفئة</td></tr>`;
@@ -1336,10 +1422,18 @@ function renderRanking(){
   if (!started()) html += `<p style="text-align:center;color:var(--muted);margin-top:14px">ستظهر المراتب بعد بدء المسابقة وتسجيل الحضور.</p>`;
   view.innerHTML = html;
   view.querySelectorAll('[data-rf]').forEach(b => b.onclick = () => { UI.rfilter = b.dataset.rf; UI.limit = PAGE; renderRanking(); });
+  view.querySelectorAll('[data-rpm]').forEach(b => b.onclick = () => { UI.rp.mode = b.dataset.rpm; UI.limit = PAGE; renderRanking(); });
+  view.querySelectorAll('[data-rps]').forEach(b => b.onclick = () => {
+    const s = +b.dataset.rps;
+    if (per.mode === 'week') UI.rp.w = per.w + s; else UI.rp.d = per.a + s;
+    UI.limit = PAGE; renderRanking();
+  });
+  view.querySelectorAll('[data-rpr]').forEach(sel => sel.onchange = () => { UI.rp[sel.dataset.rpr] = +sel.value; UI.limit = PAGE; renderRanking(); });
   bindMore(renderRanking); bindRankMode();
 }
 function bindRankMode(){
   view.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { UI.rmode = b.dataset.rm; UI.limit = PAGE; renderRanking(); window.scrollTo({top:0}); });
+  const xb = $('#xlBtn'); if (xb) xb.onclick = () => exportExcel(period());
 }
 function renderCountryRank(html){
   const d = CR.data, mine = d.mine || {};
@@ -1596,6 +1690,7 @@ $('#menuBtn').onclick = () => {
   items.push(['add','➕','إضافة متسابق','']);
   items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
+  items.push(['excel','📊','تنزيل النتائج Excel','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
   if (isCountry()) items.push(['back','🏫','رجوع إلى لوحة المدارس','']);
@@ -1616,6 +1711,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'bulk'){ closeModal(); bulkForm(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
+    else if (a === 'excel'){ closeModal(); exportExcel(period()); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
     else if (a === 'back') leaveSchool();
@@ -1742,9 +1838,9 @@ async function pagesToPdf(box, orientation, scale, name, label){
 }
 // The file is ready: offer "send" (phone share sheet → WhatsApp, Telegram, email…) and "download".
 // Sharing must start from a fresh tap, so it is a button here rather than automatic after the slow build.
-function pdfReady(file, label = 'جدول الحضور'){
+function pdfReady(file, label = 'جدول الحضور', kind = 'PDF'){
   const canShare = !!(navigator.canShare && navigator.canShare({ files:[file] }));
-  const m = openModal(`<h3>ملف PDF جاهز ✓</h3>
+  const m = openModal(`<h3>ملف ${kind} جاهز ✓</h3>
     <p class="msub">${esc(label)} · ${(file.size/1024).toFixed(0)} KB</p>
     ${canShare ? `<button class="btn btn-primary btn-block btn-xl" data-p="share" style="margin-bottom:10px">📤 إرسال الملف (واتساب وغيره)</button>` : ''}
     <button class="btn ${canShare ? 'btn-ghost' : 'btn-primary'} btn-block btn-xl" data-p="dl">⬇️ تنزيل الملف</button>
@@ -1762,9 +1858,115 @@ function pdfReady(file, label = 'جدول الحضور'){
       link.href = url; link.download = file.name;
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      toast('تم تنزيل ملف PDF','ok');
+      toast(`تم تنزيل ملف ${kind}`,'ok');
     }
   });
+}
+
+/* ================= Excel results (.xlsx) =================
+   Three sheets for the chosen period: the ranking, the day-by-day attendance grid, and a per-day summary.
+   Right-to-left, frozen headers, filters and colors — built on the phone (the library loads only when pressed). */
+let xlBusy = false;
+async function exportExcel(per){
+  if (xlBusy) return;
+  if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','bad'); return; }
+  xlBusy = true; toast('جارٍ تجهيز ملف Excel…');
+  try{
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+    const NAVY = 'FF0B4A35', GOLD = 'FFF4C45A', ZEBRA = 'FFF5F9F7', LINE = 'FFC9D8D1', MUTED = 'FF5B7A6E',
+      GREEN = 'FF138A4F', GBG = 'FFE3F6EC', RED = 'FFC0392B', RBG = 'FFFDECEC', WHITE = 'FFFFFFFF';
+    const MEDAL = ['FFF6C945', 'FFD9DEE3', 'FFE8B48A'];
+    const fill = c => ({ type:'pattern', pattern:'solid', fgColor:{ argb:c } });
+    const edge = { style:'thin', color:{ argb:LINE } };
+    const box = { top:edge, bottom:edge, left:edge, right:edge };
+    const F = (o = {}) => ({ name:'Arial', size:11, ...o });
+    const school = ACT_NAME || 'تحدّي رجال الفجر';
+    const made = new Date().toLocaleString('ar', { day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit' });
+    const sub = !started() ? 'لم تبدأ المسابقة بعد' : `${per.label} · ${perDates(per)} · ${S.ended ? 'المسابقة منتهية' : `اليوم ${curDay()} من ${totalDays()}`} · أُنشئ ${made}`;
+    const days = started() ? Array.from({ length: per.b - per.a + 1 }, (_, i) => per.a + i) : [];
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'تحدّي رجال الفجر'; wb.created = new Date();
+    const sheet = (name, title, widths, freezeX = 0) => {
+      const ws = wb.addWorksheet(name, { views:[{ rightToLeft:true, state:'frozen', xSplit:freezeX, ySplit:3, showGridLines:false }],
+        pageSetup:{ paperSize:9, orientation: widths.length > 10 ? 'landscape' : 'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0 } });
+      ws.columns = widths.map(w => ({ width:w }));
+      const n = widths.length;
+      ws.mergeCells(1, 1, 1, n); ws.mergeCells(2, 1, 2, n);
+      Object.assign(ws.getCell(1, 1), { value:`${school} — ${title}`, font:F({ size:16, bold:true, color:{ argb:WHITE } }), fill:fill(NAVY), alignment:{ horizontal:'center', vertical:'middle' } });
+      Object.assign(ws.getCell(2, 1), { value:sub, font:F({ size:10, color:{ argb:MUTED } }), alignment:{ horizontal:'center', vertical:'middle' } });
+      ws.getRow(1).height = 32; ws.getRow(2).height = 20;
+      return ws;
+    };
+    const header = (ws, labels, h = 24) => {
+      const row = ws.getRow(3); row.height = h;
+      labels.forEach((l, i) => Object.assign(row.getCell(i + 1), { value:l, font:F({ bold:true, color:{ argb:NAVY } }), fill:fill(GOLD), border:box, alignment:{ horizontal:'center', vertical:'middle', wrapText:true } }));
+      ws.autoFilter = { from:{ row:3, column:1 }, to:{ row:3, column:labels.length } };
+    };
+    const body = (ws, r, values, nameCol) => {
+      const row = ws.addRow(values);
+      row.eachCell({ includeEmpty:true }, (c, i) => {
+        c.border = box; c.font = F(); c.alignment = { horizontal: i === nameCol ? 'right' : 'center', vertical:'middle' };
+        if (r % 2) c.fill = fill(ZEBRA);
+      });
+      row.height = 20;
+      return row;
+    };
+
+    // 1) ranking for the period
+    const rows = rankRows(per, 'all');
+    const rh = ['المرتبة', 'اسم الطالب', ...(ASK_AGE ? ['العمر', 'الفئة'] : []), 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'];
+    const ws1 = sheet('الترتيب', `الترتيب (${per.label})`, [10, 34, ...(ASK_AGE ? [8, 14] : []), 13, 13, 14]);
+    header(ws1, rh);
+    rows.forEach((r, i) => {
+      const done = r.n + r.x;
+      const row = body(ws1, i, [r.rank, r.c.name, ...(ASK_AGE ? [r.c.age, CATS[catOf(r.c.age)].label] : []), r.n, r.x, done ? r.n / done : null], 2);
+      const pc = row.getCell(rh.length); pc.numFmt = '0%';
+      row.getCell(rh.length - 2).font = F({ bold:true, color:{ argb:GREEN } });
+      if (r.n > 0 && r.rank <= 3){ const c = row.getCell(1); c.fill = fill(MEDAL[r.rank - 1]); c.font = F({ bold:true }); row.getCell(2).font = F({ bold:true }); }
+    });
+
+    // 2) day-by-day grid: ✓ present, ✗ absent, empty = not yet
+    const byNm = S.contestants.slice().sort(byName);
+    const gh = ['#', 'اسم الطالب', ...(ASK_AGE ? ['العمر'] : []), ...days.map(d => `يوم ${d}\n${shortDate(d)}`), 'المجموع'];
+    const first = ASK_AGE ? 4 : 3;
+    const ws2 = sheet('الحضور اليومي', `الحضور اليومي (${per.label})`, [6, 30, ...(ASK_AGE ? [8] : []), ...days.map(() => 9), 10], first - 1);
+    header(ws2, gh, 36);
+    const perDay = days.map(() => 0);
+    byNm.forEach((c, i) => {
+      const s = S.att[c.id] || ''; let n = 0;
+      const marks = days.map((d, j) => { if (s[d - 1] === '1'){ n++; perDay[j]++; return '✓'; } return isClosed(d) ? '✗' : ''; });
+      const row = body(ws2, i, [i + 1, c.name, ...(ASK_AGE ? [c.age] : []), ...marks, n], 2);
+      marks.forEach((m, j) => { if (!m) return; const cell = row.getCell(first + j);
+        cell.fill = fill(m === '✓' ? GBG : RBG); cell.font = F({ bold:true, color:{ argb: m === '✓' ? GREEN : RED } }); });
+      row.getCell(gh.length).font = F({ bold:true, color:{ argb:NAVY } });
+    });
+    const tot = ws2.addRow(['', 'عدد الحاضرين', ...(ASK_AGE ? [''] : []), ...perDay, '']);
+    tot.eachCell({ includeEmpty:true }, c => { c.border = box; c.fill = fill(NAVY); c.font = F({ bold:true, color:{ argb:WHITE } }); c.alignment = { horizontal:'center' }; });
+    tot.height = 22;
+
+    // 3) per-day summary
+    const ws3 = sheet('ملخص الأيام', `ملخص الأيام (${per.label})`, [10, 22, 13, 13, 14]);
+    header(ws3, ['اليوم', 'التاريخ', 'الحاضرون', 'الغائبون', 'نسبة الحضور']);
+    const total = S.contestants.length;
+    days.forEach((d, j) => {
+      const closed = isClosed(d), ab = closed ? total - perDay[j] : null;
+      const row = body(ws3, j, [d, shortDate(d), perDay[j], ab, total ? perDay[j] / total : 0], 0);
+      row.getCell(5).numFmt = '0%';
+      row.getCell(3).font = F({ bold:true, color:{ argb:GREEN } });
+      if (ab) row.getCell(4).font = F({ bold:true, color:{ argb:RED } });
+    });
+    const sum = ws3.addRow([]); sum.height = 8;
+    const info = ws3.addRow(['المشاركون', total]);
+    info.getCell(1).font = F({ bold:true, color:{ argb:NAVY } }); info.getCell(2).font = F({ bold:true }); info.getCell(2).alignment = { horizontal:'center' };
+
+    const buf = await wb.xlsx.writeBuffer();
+    const name = `${school.replace(/[\\/:*?"<>|]+/g, ' ').trim()} — ${per.label} — ${todayStr()}.xlsx`;
+    pdfReady(new File([buf], name, { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `نتائج ${per.label}`, 'Excel');
+  }catch(e){
+    console.error(e);
+    toast(navigator.onLine ? 'تعذّر إنشاء ملف Excel' : 'يحتاج إنشاء ملف Excel إلى اتصال بالإنترنت','bad');
+  }finally{ xlBusy = false; }
 }
 
 function exportData(){

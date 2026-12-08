@@ -190,6 +190,6 @@ async function removeSchool(b) {
   // the owner must type the school's exact name — protects against a mistaken tap
   if (clean(b.confirm) !== rec.name) return json({ error: 'confirm_mismatch' }, 400);
   const k = schoolKeys(rec.id);
-  await pipeline([['DEL', k.c, k.m, k.a, k.v, k.l], ['HDEL', EMAILS, rec.email], ['HDEL', SCHOOLS, rec.id]]);
+  await pipeline([['DEL', k.c, k.m, k.a, k.v, k.l, k.r], ['HDEL', EMAILS, rec.email], ['HDEL', SCHOOLS, rec.id]]);
   return json({ ok: true });
 }

@@ -15,6 +15,7 @@ const GUARDED = new Set(['end', 'reset', 'import']);
     a  HASH  contestantId -> "0110…"  (character n = day n; 1 = present)   ← compact: 5000 × 30 days ≈ 150 KB
     v  INT   version, +1 per change
     l  ZSET  change log (score = version) — phones download only what changed since their version
+    r  HASH  reviewId -> JSON {id,name,d,at}  names of a bulk attendance list not found in the school
   A poll with nothing new costs 1 command. Absence is never stored: not present on a closed day = absent.
 */
 export async function GET(req) {
@@ -65,6 +66,8 @@ export async function POST(req) {
       // bulk: each day is checked like a single mark (same tap time / unlock for the whole paste)
       const cache = {};
       const dayOk = (d) => (cache[d] ??= markAllowed({ d, ts: op.ts, u: op.u }, meta, now, who.sid, tz));
+      // bulk attendance / resolving a reviewed name: the day must be writable now (else nothing of it is saved)
+      if (op && (op.t === 'roll' || op.t === 'rvNew' || op.t === 'rvFix') && isDay(op.d) && !dayOk(op.d)) { locked++; continue; }
       const p = plan(op, { now, tz, dayOk });
       if (op && op.t === 'bulk') for (const days of Object.values(op.att || {})) for (const k of Object.keys(days || {})) if (!dayOk(parseInt(k, 10))) locked++;
       if (!p) { skipped++; continue; }
@@ -77,7 +80,7 @@ export async function POST(req) {
       else if (op.t === 'import') meta = { startDate: isDate(op.data.startDate) ? op.data.startDate : '', ended: op.data.ended ? '1' : '0', endedAt: String(op.data.endedAt || '') };
     }
     let ver = null;
-    if (planned.length) [ver] = await pipeline([writeBatchCmd([k.c, k.m, k.a, k.v, k.l], planned)]);
+    if (planned.length) [ver] = await pipeline([writeBatchCmd([k.c, k.m, k.a, k.v, k.l, k.r], planned)]);
     return json({ ok: true, applied: planned.length, skipped, locked, ver });
   } catch (e) { return dbError(e); }
 }

@@ -145,6 +145,46 @@ button{cursor:pointer;border:0;background:none}
 .chip .n{background:var(--surface-2);border-radius:99px;padding:0 8px;font-size:12.5px;line-height:22px}
 .chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
 .chip.active .n{background:rgba(255,255,255,.18)}
+/* attendance page: all the categories on one line (scrolls sideways only on very narrow screens) */
+.chips.one{display:flex;flex-direction:column}
+.chips-row{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+.chips-row::-webkit-scrollbar{display:none}
+.chips-row .chip{flex:1 1 0;min-width:max-content;height:50px;padding:0 3px;flex-direction:column;gap:2px;border-radius:12px;font-size:clamp(11.5px,3.3vw,15px);letter-spacing:-.2px}
+.chips-row .chip .n{padding:0 7px;font-size:11px;line-height:17px}
+
+/* bulk attendance + names waiting for review */
+.rv-bar{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:#fff7e3;border:1.5px solid #f3d48f;border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.rv-bar .rv-ic{font-size:22px}
+.rv-bar span:nth-child(2){flex:1;min-width:0}
+.rv-bar b{display:block;font-size:15px;color:#5a3d00}
+.rv-bar small{display:block;font-size:12.5px;color:#6b4e0e}
+.rv-bar .rv-go{font-size:26px;font-weight:900;color:#b7791f;line-height:1}
+.mi-n{margin-inline-start:auto;background:var(--red);color:#fff;border-radius:99px;padding:0 9px;font-size:13px;line-height:22px}
+.rv-back{font-weight:800;color:var(--navy);padding:2px 2px 12px;font-size:15px}
+.rv-intro{background:var(--surface);border-radius:16px;padding:12px 14px;margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.7;box-shadow:var(--shadow)}
+.rv-day{font-weight:900;font-size:15px;margin:14px 2px 8px;color:var(--navy)}
+.av-rv{background:#fff1d6;color:#b7791f}
+.rv-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:14px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);margin-bottom:10px}
+.rv-opt:active{transform:scale(.985)}
+.rv-opt .mi{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px}
+.rv-opt b{display:block;font-size:16.5px;font-weight:900}
+.rv-opt small{display:block;color:var(--muted);font-size:13px;line-height:1.5;margin-top:2px}
+.rv-opt.new .mi{background:var(--green-bg);}
+.rv-opt.fix .mi{background:#eaf1ff}
+.rv-del{display:block;margin:10px auto 0;color:var(--red);font-weight:800;font-size:14px;padding:6px 10px}
+.rv-orig{text-align:center;background:var(--surface-2);border-radius:12px;padding:8px 10px;margin:0 0 14px;font-size:14px;color:var(--muted)}
+.rv-orig b{color:var(--ink)}
+.rv-sugg{display:flex;flex-direction:column;gap:6px;margin:-4px 0 12px}
+.rv-sugg small{color:var(--muted);font-weight:800;font-size:12.5px}
+.rv-sugg button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:right;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-weight:800;font-size:15px}
+.rv-sugg button span{color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+.rv-ask{text-align:center;background:#eaf1ff;border-radius:16px;padding:14px;margin:0 0 14px}
+.rv-ask small{display:block;color:#24489a;font-weight:800;margin-bottom:4px}
+.rv-ask b{display:block;font-size:20px;font-weight:900;color:var(--ink);line-height:1.5}
+.rv-ask span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.roll-day{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.roll-day label{font-weight:800;white-space:nowrap}
+.roll-day select{flex:1;height:46px}
 
 /* category sections */
 .cat{margin-bottom:22px}
@@ -535,12 +575,14 @@ let ACT = profile && profile.role === 'school' ? profile.sid : null;   // the sc
 let ACT_NAME = profile && profile.role === 'school' ? profile.name : '';
 const skey = k => `rf2_${ACT}_${k}`;
 
-const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} });
+// review = names of a bulk attendance list that were not found in the school (shared by all judges)
+const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{}, review:[] });
 let BASE = blank(), S = blank(), outbox = [], serverVer = null, REV = 0;
 
 function normalize(d){
   const s = Object.assign(blank(), d || {});
   if (!s.att || typeof s.att !== 'object') s.att = {};
+  if (!Array.isArray(s.review)) s.review = [];
   // older backups stored attendance as { day: [ids] }
   if (d && d.attendance && !d.att){
     for (const [day, ids] of Object.entries(d.attendance)) (ids||[]).forEach(id => s.att[id] = setBit(s.att[id], +day, true));
@@ -571,7 +613,8 @@ function setBit(s, d, v){
   if (s.length < d) s += '0'.repeat(d - s.length);
   return s.slice(0, d-1) + (v ? '1' : '0') + s.slice(d);
 }
-function cloneState(s){ return Object.assign({}, s, { contestants: s.contestants.slice(), att: Object.assign({}, s.att) }); }
+function cloneState(s){ return Object.assign({}, s, { contestants: s.contestants.slice(), att: Object.assign({}, s.att), review: (s.review || []).slice() }); }
+const dropReview = (s, rid) => { s.review = s.review.filter(r => r.id !== rid); };
 function mutate(s, op){
   switch (op.t){
     case 'upsert': {
@@ -592,7 +635,22 @@ function mutate(s, op){
     case 'end':    Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
     case 'days':   s.days = op.n; break;
     case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} }); break;
-    case 'import': { const n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); break; }
+    case 'import': { const keep = s.review, n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); s.review = keep; break; }
+    // bulk attendance: found names → present; the others wait for review
+    case 'roll': {
+      for (const id of op.ids || []) s.att[id] = setBit(s.att[id], op.d, true);
+      const have = new Set(s.review.map(r => r.id));
+      for (const r of op.rv || []) if (!have.has(r.id)) s.review.push(Object.assign({ d: op.d, at: Date.now() }, r));
+      break;
+    }
+    case 'rvNew': {
+      const i = s.contestants.findIndex(c => c.id === op.c.id);
+      if (i >= 0) s.contestants[i] = Object.assign({}, op.c); else s.contestants.push(Object.assign({}, op.c));
+      s.att[op.c.id] = setBit(s.att[op.c.id], op.d, true); dropReview(s, op.rid);
+      break;
+    }
+    case 'rvFix':  s.att[op.id] = setBit(s.att[op.id], op.d, true); dropReview(s, op.rid); break;
+    case 'rvDel':  dropReview(s, op.rid); break;
   }
   return s;
 }
@@ -617,7 +675,7 @@ async function flush(){
   flushing = true;
   const sid = ACT, batch = [];
   for (let i = 0, size = 0; i < outbox.length && batch.length < 100; i++){
-    size += outbox[i].t === 'bulk' ? 60000 : 200;          // a bulk chunk (100 students) goes almost alone
+    size += outbox[i].t === 'bulk' ? 60000 : outbox[i].t === 'roll' ? 40000 : 200;   // a bulk chunk goes almost alone
     if (batch.length && size > 150000) break;
     batch.push(outbox[i]);
   }
@@ -935,7 +993,7 @@ function renderPage(){
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === UI.tab));
   $('#fab').classList.toggle('hidden', UI.tab !== 'attendance');
   renderHeader();
-  ({ attendance: renderAttendance, ranking: renderRanking, tracking: renderTracking })[UI.tab]();
+  ({ attendance: renderAttendance, ranking: renderRanking, tracking: renderTracking, review: renderReview }[UI.tab] || renderAttendance)();
 }
 document.querySelector('.nav').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -948,13 +1006,15 @@ function bindMore(rerender){
 
 /* ================= Shared bits ================= */
 const searchSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
-function chipsHtml(active, attr, extra = ''){
+// oneLine: all the categories in a single row (attendance page), the extra button below it
+function chipsHtml(active, attr, extra = '', oneLine = false){
   if (!ASK_AGE) return extra ? `<div class="chips">${extra}</div>` : '';
   const counts = { all:S.contestants.length }; CAT_ORDER.forEach(k => counts[k] = 0);
   S.contestants.forEach(c => counts[catOf(c.age)]++);
   const items = [['all','الكل']].concat(CAT_ORDER.map(k => [k, CATS[k].label]));
-  return `<div class="chips">${items.map(([k,l]) =>
-    `<button class="chip ${active===k?'active':''}" ${attr}="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}${extra}</div>`;
+  const chips = items.map(([k,l]) =>
+    `<button class="chip ${active===k?'active':''}" ${attr}="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('');
+  return oneLine ? `<div class="chips one"><div class="chips-row">${chips}</div>${extra}</div>` : `<div class="chips">${chips}${extra}</div>`;
 }
 function filterList(q, cat){
   const nq = norm(q), nn = normName(0);
@@ -981,6 +1041,8 @@ function bindSearch(id, key, rerender){
 /* ================= Page: Attendance ================= */
 function renderAttendance(){
   let html = `<div class="page-title"><h2>الحضور</h2></div>`;
+  if (S.review.length) html += `<button type="button" class="rv-bar" id="rvBar"><span class="rv-ic">📝</span>
+    <span><b>${S.review.length} ${S.review.length === 1 ? 'اسم يحتاج' : 'أسماء تحتاج'} إلى مراجعة</b><small>من تسجيل الحضور الجماعي — اضغط للمراجعة</small></span><span class="rv-go">‹</span></button>`;
 
   if (S.ended){
     html += `<div class="banner done"><h3>🏁 انتهت المسابقة</h3>
@@ -1034,7 +1096,7 @@ function renderAttendance(){
       ${UI.absentOnly ? '✕ عرض الجميع' : `⏳ لم يحضر ${isTodaySel ? 'اليوم' : 'في يوم ' + UI.day}`}
       <span class="n">${missing}</span></button>`;
   }
-  html += chipsHtml(UI.filter, 'data-filter', toggle);
+  html += chipsHtml(UI.filter, 'data-filter', toggle, true);
 
   let list = filterList(UI.q, UI.filter);
   const absentMode = started() && UI.absentOnly;
@@ -1092,6 +1154,7 @@ function bindAttendance(){
   const at = $('#absentTile'); if (at) at.onclick = () => { UI.absentOnly = !UI.absentOnly; UI.filter = 'all'; UI.limit = PAGE; renderAttendance(); };
   view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => fillOpen(UI.day) ? quickMark(r.dataset.id) : markDialog(r.dataset.id));
   const fd = $('#fillDone'); if (fd) fd.onclick = finishFill;
+  const rv = $('#rvBar'); if (rv) rv.onclick = openReview;
   bindMore(renderAttendance);
   bindSearch('attQ','q', renderAttendance);
 }
@@ -1680,6 +1743,252 @@ function bulkForm(){
   });
 }
 
+/* ================= Bulk attendance + names for review =================
+   The judges paste the names of those who came (one per line). A name that matches one
+   student of the school is marked present; any other name waits in «الأسماء للمراجعة»,
+   where a judge decides: a new student (added, present that day, earlier days = absent)
+   or a spelling mistake of an existing student (that student is marked present). */
+// matching key: no diacritics, أ/إ/آ = ا, ة = ه, ى = ي, and no spaces («عبد الله» = «عبدالله»)
+const nkey = s => norm(arDigits(s)).replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\p{L}\p{N}]/gu, '');
+const keyIndex = memo(() => {
+  const m = new Map();
+  for (const c of S.contestants){ const k = nkey(c.name); if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  return m;
+});
+const keyList = memo(() => S.contestants.map(c => [c, nkey(c.name)]));
+function lev(a, b){
+  if (a === b) return 0;
+  const n = b.length; if (!a.length || !n) return Math.max(a.length, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j), cur = new Array(n + 1);
+  for (let i = 1; i <= a.length; i++){
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n];
+}
+// the students whose names are closest to q (best first), with a 0–1 likeness score
+function closest(q, max = 4, min = .45){
+  const k = nkey(q); if (!k) return [];
+  const out = [];
+  for (const [c, ck] of keyList(0)){
+    const L = Math.max(k.length, ck.length);
+    if (Math.abs(k.length - ck.length) > L * (1 - min)) continue;
+    const s = 1 - lev(k, ck) / L;
+    if (s >= min) out.push({ c, s });
+  }
+  return out.sort((a, b) => b.s - a.s || byName(a.c, b.c)).slice(0, max);
+}
+// one line of the pasted list → a clean name (drops numbering "1-", bullets, ✓ marks, extra columns)
+const rollName = line => arDigits(line.split('\t')[0])
+  .replace(/^[\s\d.\-–—)(*•·_:\/]+/, '').replace(/\s+[✓✔✅xX×\-–.]+$/, '').replace(/\s+/g, ' ').trim();
+// writes for day d carry when the tap happened, and the unlock if past days are open
+const stamp = op => { op.ts = Date.now(); if (unlocked()) op.u = UNLOCK.token; return op; };
+
+function parseRoll(text, d){
+  const res = { ids:[], names:[], already:0, rv:[], dup:0, inRv:0, multi:0 };
+  const seen = new Set(), queued = new Set(S.review.filter(r => r.d === d).map(r => nkey(r.name)));
+  for (const line of text.split(/\r?\n/)){
+    const name = rollName(line);
+    if (!/\p{L}/u.test(name)) continue;
+    const key = nkey(name);
+    if (seen.has(key)){ res.dup++; continue; }
+    seen.add(key);
+    const found = keyIndex(0).get(key);
+    if (found && found.length === 1){
+      if (isPresent(found[0].id, d)) res.already++; else { res.ids.push(found[0].id); res.names.push(found[0].name); }
+    } else if (queued.has(key)) res.inRv++;
+    else { if (found) res.multi++; res.rv.push({ id: uid() + res.rv.length, name }); }
+  }
+  return res;
+}
+
+function rollForm(){
+  if (!started()) return toast('ابدأ المسابقة أولاً ثم سجّل الحضور','bad');
+  const today = curDay();
+  let d = today;
+  const opts = []; for (let i = today; i >= 1; i--) opts.push(`<option value="${i}">يوم ${i} — ${dayDate(i)}${i === today && !S.ended ? ' (اليوم)' : ''}</option>`);
+  const m = openModal(`
+    <h3>🙋 تسجيل حضور جماعي</h3>
+    <p class="msub">الصق أسماء الذين حضروا — كل اسم في سطر — فيُسجَّلون حاضرين مباشرة</p>
+    <div class="roll-day"><label for="rlDay">يوم الحضور</label><select class="input" id="rlDay">${opts.join('')}</select></div>
+    <div class="field"><textarea class="input bulk-ta" id="rlText" rows="8" dir="auto" placeholder="محمد أحمد علي&#10;يوسف خالد حسن&#10;…"></textarea>
+      <small class="hint">يمكن النسخ من واتساب أو Excel أو Word. الأرقام والعلامات في أول السطر تُتجاهل.
+      الاسم غير الموجود في المدرسة يُرسل إلى «الأسماء للمراجعة» لتحديد هل هو طالب جديد أم خطأ إملائي.</small></div>
+    <div id="rlPrev"></div>
+    <div class="actions two"><button class="btn btn-green btn-xl" data-b="go" disabled>تسجيل الحضور</button>
+      <button class="btn btn-ghost btn-xl" data-b="x">إلغاء</button></div>`, { wide:true });
+  const ta = m.querySelector('#rlText'), sel = m.querySelector('#rlDay'), prev = m.querySelector('#rlPrev'), go = m.querySelector('[data-b="go"]');
+  let R = null;
+  const update = () => {
+    d = +sel.value;
+    R = ta.value.trim() ? parseRoll(ta.value, d) : null;
+    if (!R){ prev.innerHTML = ''; go.disabled = true; go.textContent = 'تسجيل الحضور'; return; }
+    const L = [];
+    if (isClosed(d) && !unlocked() && !fillOpen(d)) L.push(`<div class="bk warn">🔒 يوم ${d} قد مضى — سيُطلب إدخال كلمة سر تعديل يوم سابق</div>`);
+    if (R.ids.length) L.push(`<div class="bk ok">✅ ${R.ids.length} يُسجَّلون حاضرين يوم ${d}</div>`);
+    if (R.already) L.push(`<div class="bk upd">☑️ ${R.already} مسجّلون حاضرين مسبقاً في هذا اليوم</div>`);
+    if (R.rv.length) L.push(`<div class="bk warn">📝 ${R.rv.length} غير موجودين في المدرسة — يُرسلون إلى «الأسماء للمراجعة»:<ul>${R.rv.slice(0,8).map(r => `<li>${esc(r.name)}</li>`).join('')}${R.rv.length > 8 ? `<li>و${R.rv.length - 8} أخرى…</li>` : ''}</ul>${R.multi ? `<div style="margin-top:4px;font-weight:500">منها ${R.multi} يطابق أكثر من طالب بنفس الاسم</div>` : ''}</div>`);
+    if (R.inRv) L.push(`<div class="bk upd">⏳ ${R.inRv} موجودون مسبقاً في قائمة المراجعة لهذا اليوم</div>`);
+    if (R.dup) L.push(`<div class="bk warn">⚠️ ${R.dup} اسماً مكرراً في النص — يُحتسب مرة واحدة</div>`);
+    prev.innerHTML = L.join('');
+    go.disabled = !R.ids.length && !R.rv.length;
+    go.textContent = R.ids.length ? `تسجيل حضور ${R.ids.length}` : R.rv.length ? 'إرسال للمراجعة' : 'تسجيل الحضور';
+  };
+  let t; ta.addEventListener('input', () => { clearTimeout(t); t = setTimeout(update, 250); });
+  sel.addEventListener('change', update);
+  setTimeout(() => ta.focus(), 80);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    if (b.dataset.b === 'x') return closeModal();
+    if (!R || go.disabled) return;
+    const res = R, day = d;
+    guardPast(day, () => {
+      // chunks of up to 500 names: small requests, each saved atomically on the server
+      for (let i = 0, j = 0; i < res.ids.length || j < res.rv.length; ){
+        const ids = res.ids.slice(i, i + 500); i += ids.length;
+        const rv = res.rv.slice(j, j + 500 - ids.length); j += rv.length;
+        commit(stamp({ t:'roll', d: day, ids, rv }));
+      }
+      try{ navigator.vibrate && navigator.vibrate(25); }catch(err){}
+      UI.day = day; render(); rollDone(res, day);
+    });
+  });
+}
+function rollDone(res, d){
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">✅</div>
+    <h3>تم تسجيل الحضور</h3><p class="msub">يوم ${d} — ${dayDate(d)}</p>
+    ${res.ids.length ? `<div class="bk ok">✅ سُجّل ${res.ids.length} حاضرين</div>` : ''}
+    ${res.already ? `<div class="bk upd">☑️ ${res.already} كانوا مسجّلين مسبقاً</div>` : ''}
+    ${res.rv.length ? `<div class="bk warn">📝 ${res.rv.length} ${res.rv.length === 1 ? 'اسم أُرسل' : 'أسماء أُرسلت'} إلى «الأسماء للمراجعة»</div>` : ''}
+    <div class="actions ${res.rv.length ? 'two' : ''}">${res.rv.length ? '<button class="btn btn-gold btn-xl" data-b="rv">📝 مراجعة الأسماء</button>' : ''}
+      <button class="btn btn-ghost btn-xl" data-b="x">تم</button></div>`);
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    closeModal(); if (b.dataset.b === 'rv') openReview();
+  });
+}
+
+function openReview(){ UI.tab = 'review'; UI.limit = PAGE; saveUI(); render(); window.scrollTo({ top:0 }); }
+function renderReview(){
+  let html = `<button type="button" class="rv-back" id="rvBack">→ رجوع إلى الحضور</button>
+    <div class="page-title"><h2>الأسماء للمراجعة</h2></div>`;
+  const list = S.review.slice().sort((a, b) => b.d - a.d || (a.at || 0) - (b.at || 0) || collator.compare(a.name, b.name));
+  if (!list.length){
+    html += `<div class="empty"><div class="big">🎉</div><b>لا توجد أسماء للمراجعة</b>كل الأسماء المرفوعة في «تسجيل حضور جماعي» وُجدت في المدرسة</div>
+      <button class="btn btn-primary btn-block" id="rvRoll" style="margin-top:14px">🙋 تسجيل حضور جماعي</button>`;
+  } else {
+    html += `<div class="rv-intro">هذه الأسماء وردت في تسجيل الحضور الجماعي ولم يُعثر عليها بين أسماء المدرسة.
+      اضغط على كل اسم وحدّد: <b>طالب جديد</b> أم <b>خطأ إملائي</b> لطالب موجود.</div>`;
+    let lastD = 0;
+    list.slice(0, UI.limit).forEach(r => {
+      if (r.d !== lastD){ if (lastD) html += `</div>`; lastD = r.d; html += `<div class="rv-day">📅 يوم ${r.d} — ${dayDate(r.d)}</div><div class="list">`; }
+      html += `<button class="row" data-rv="${r.id}"><span class="avatar av-rv">؟</span>
+        <span class="info"><div class="name">${esc(r.name)}</div><div class="meta">اضغط للمراجعة</div></span><span class="badge b-pending">مراجعة</span></button>`;
+    });
+    html += `</div>` + moreBtn(Math.min(UI.limit, list.length), list.length);
+  }
+  view.innerHTML = html;
+  $('#rvBack').onclick = () => { UI.tab = 'attendance'; saveUI(); render(); window.scrollTo({ top:0 }); };
+  const rr = $('#rvRoll'); if (rr) rr.onclick = rollForm;
+  view.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => reviewDialog(b.dataset.rv));
+  bindMore(renderReview);
+}
+
+function reviewDialog(rid, step = 'choose', arg){
+  const r = S.review.find(x => x.id === rid);
+  if (!r){ closeModal(); render(); return toast('تمت مراجعة هذا الاسم'); }
+  const d = r.d, go = (s, a) => reviewDialog(rid, s, a);
+  const done = msg => { try{ navigator.vibrate && navigator.vibrate(25); }catch(err){} closeModal(); render(); toast(msg, 'ok'); };
+  let m;
+  if (step === 'choose'){
+    const best = closest(r.name, 1, .6)[0];
+    m = openModal(`<div class="big-avatar av-rv">؟</div><h3>${esc(r.name)}</h3>
+      <p class="msub">ورد في قائمة حضور يوم ${d} ولم يُعثر عليه بين أسماء المدرسة. ما حال هذا الاسم؟</p>
+      <button class="rv-opt fix" data-s="fix"><span class="mi">✏️</span><span><b>خطأ إملائي</b><small>الطالب مسجّل في المدرسة لكن اسمه كُتب بشكل مختلف${best ? ` — ربما «${esc(best.c.name)}»` : ''}</small></span></button>
+      <button class="rv-opt new" data-s="new"><span class="mi">🆕</span><span><b>طالب جديد</b><small>يُضاف إلى المدرسة ويُسجَّل حاضراً يوم ${d}، والأيام التي قبله تُحتسب غياباً</small></span></button>
+      <div class="actions"><button class="btn btn-ghost btn-xl" data-s="close">إغلاق</button></div>
+      <button class="rv-del" data-s="del">🗑️ حذف من القائمة دون تسجيل</button>`, { fast:true });
+  } else if (step === 'fix'){
+    const val = arg != null ? arg : r.name;
+    m = openModal(`<h3>✏️ تصحيح الاسم</h3><p class="msub">صحّح الاسم كما هو مسجّل في المدرسة ثم اضغط «بحث»</p>
+      <div class="rv-orig">الاسم في القائمة: <b>${esc(r.name)}</b></div>
+      <form id="rvF" novalidate><div class="field"><input class="input" id="rvName" value="${esc(val)}" autocomplete="off" dir="auto"></div>
+        <div class="rv-sugg" id="rvSugg"></div><div class="err" id="rvErr"></div>
+        <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">بحث</button>
+          <button class="btn btn-ghost btn-xl" type="button" data-s="choose">رجوع</button></div></form>`, { fast:true });
+    const inp = m.querySelector('#rvName'), sg = m.querySelector('#rvSugg'), err = m.querySelector('#rvErr');
+    let cands = [];
+    const suggest = () => {
+      cands = closest(inp.value, 4);
+      sg.innerHTML = cands.length ? `<small>أسماء قريبة في المدرسة — اضغط على المقصود:</small>` + cands.map((x, i) =>
+        `<button type="button" data-c="${i}">${esc(x.c.name)}<span>${ASK_AGE && x.c.age ? x.c.age + ' سنة' : ''}</span></button>`).join('') : '';
+    };
+    let t; inp.addEventListener('input', () => { err.textContent = ''; clearTimeout(t); t = setTimeout(suggest, 200); });
+    suggest(); setTimeout(() => { inp.focus(); try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(e){} }, 80);
+    sg.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) go('ask', { c: cands[+b.dataset.c].c, q: inp.value }); });
+    m.querySelector('#rvF').addEventListener('submit', e => {
+      e.preventDefault();
+      const q = inp.value.replace(/\s+/g, ' ').trim();
+      if (!q) return err.textContent = 'اكتب الاسم';
+      const exact = keyIndex(0).get(nkey(q));
+      const c = exact && exact.length === 1 ? exact[0] : (closest(q, 1, .6)[0] || {}).c;
+      if (!c) return err.textContent = 'لم يُعثر على اسم قريب — تأكد من الكتابة، أو ارجع واختر «طالب جديد»';
+      go('ask', { c, q });
+    });
+  } else if (step === 'ask'){
+    const c = arg.c, k = catOf(c.age), was = isPresent(c.id, d);
+    m = openModal(`<div class="big-avatar av-${k}">${esc(initial(c.name))}</div>
+      <div class="rv-ask"><small>هل تقصد</small><b>«${esc(c.name)}»؟</b>
+        <span>${catLine(c)}حضر ${presentCount(c.id)} يوماً${was ? ` · مسجّل حاضراً يوم ${d} مسبقاً` : ''}</span></div>
+      <p class="msub">عند التأكيد يُسجَّل حاضراً يوم ${d}، ويُحذف «${esc(r.name)}» من قائمة المراجعة</p>
+      <div class="actions two"><button class="btn btn-green btn-xl" data-s="yes">نعم، هو</button>
+        <button class="btn btn-ghost btn-xl" data-s="no">لا</button></div>`, { fast:true });
+  } else if (step === 'new'){
+    const nm = arg != null ? arg : r.name;
+    m = openModal(`<h3>🆕 طالب جديد</h3><p class="msub">يُضاف إلى المدرسة ويُسجَّل حاضراً يوم ${d} — والأيام التي قبله تُحتسب غياباً</p>
+      <form id="rvN" novalidate>
+        <div class="field"><label>الاسم الثلاثي</label><input class="input" id="nName" value="${esc(nm)}" autocomplete="off"></div>
+        <div class="field" ${ASK_AGE ? '' : 'hidden'}><label>العمر</label><input class="input" id="nAge" type="number" inputmode="numeric" min="2" max="99" placeholder="بالسنوات"><div class="cat-preview" id="nCat"></div></div>
+        <div class="err" id="nErr"></div>
+        <div class="actions two"><button class="btn btn-green btn-xl" type="submit">إضافة</button>
+          <button class="btn btn-ghost btn-xl" type="button" data-s="choose">رجوع</button></div></form>`, { fast:true });
+    const age = m.querySelector('#nAge'), cat = m.querySelector('#nCat');
+    age.addEventListener('input', () => { const a = parseInt(age.value, 10); cat.innerHTML = a > 0 ? `الفئة: <span class="badge b-${catOf(a)}">${CATS[catOf(a)].emoji} ${CATS[catOf(a)].label}</span>` : ''; });
+    setTimeout(() => (ASK_AGE ? age : m.querySelector('#nName')).focus(), 80);
+    m.querySelector('#rvN').addEventListener('submit', e => {
+      e.preventDefault();
+      const err = m.querySelector('#nErr');
+      const name = m.querySelector('#nName').value.replace(/\s+/g, ' ').trim(), a = parseInt(age.value, 10);
+      if (name.split(' ').length < 3) return err.textContent = 'الرجاء إدخال الاسم الثلاثي كاملاً';
+      if (ASK_AGE && !(a >= 2 && a <= 99)) return err.textContent = 'العمر يجب أن يكون بين 2 و 99';
+      const same = keyIndex(0).get(nkey(name));
+      if (same) return err.textContent = `«${same[0].name}» موجود في المدرسة — ارجع واختر «خطأ إملائي»`;
+      guardPast(d, () => {
+        const c = { id: uid(), name, age: ASK_AGE ? a : null, createdAt: Date.now() };
+        commit(stamp({ t:'rvNew', rid, c, d }));
+        done(`✓ أُضيف ${name.split(' ')[0]} وسُجّل حاضراً يوم ${d}`);
+      }, () => go('new', name));
+    });
+  }
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const s = b.dataset.s;
+    if (s === 'close') closeModal();
+    else if (s === 'choose' || s === 'no') go('choose');
+    else if (s === 'fix') go('fix', step === 'ask' ? arg.q : null);
+    else if (s === 'new') go('new');
+    else if (s === 'yes'){
+      const c = arg.c;
+      guardPast(d, () => { commit(stamp({ t:'rvFix', rid, id: c.id, d })); done(`✓ ${c.name.split(' ')[0]} — حاضر يوم ${d}`); }, () => go('ask', arg));
+    } else if (s === 'del'){
+      confirmBox({ title:'حذف من قائمة المراجعة؟', msg:`سيُحذف «${esc(r.name)}» من القائمة دون تسجيل أي حضور.`, ok:'حذف', okCls:'btn-red', icon:'🗑️' })
+        .then(ok => { if (ok){ commit({ t:'rvDel', rid }); render(); toast('حُذف من قائمة المراجعة'); } else go('choose'); });
+    }
+  });
+}
+
 /* ================= Menu ================= */
 $('#menuBtn').onclick = () => {
   const items = [];
@@ -1689,6 +1998,8 @@ $('#menuBtn').onclick = () => {
   items.push(['days','📅',`عدد أيام المسابقة: ${totalDays()} يوماً`,'']);
   items.push(['add','➕','إضافة متسابق','']);
   items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
+  items.push(['roll','🙋','تسجيل حضور جماعي','']);
+  items.push(['review','📝',`الأسماء للمراجعة${S.review.length ? ` <span class="mi-n">${S.review.length}</span>` : ''}`,'']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['excel','📊','تنزيل النتائج Excel','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
@@ -1709,6 +2020,8 @@ $('#menuBtn').onclick = () => {
     else if (a === 'new') newCompetition();
     else if (a === 'add'){ closeModal(); contestantForm(); }
     else if (a === 'bulk'){ closeModal(); bulkForm(); }
+    else if (a === 'roll'){ closeModal(); rollForm(); }
+    else if (a === 'review'){ closeModal(); openReview(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'excel'){ closeModal(); exportExcel(period()); }

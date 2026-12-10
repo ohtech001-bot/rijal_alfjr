@@ -122,6 +122,29 @@ export async function GET(req) {
       const d = await compute(who.cid, 10000);
       return json({ at: d.at, schools: d.schools, students: d.students.map((s) => [s[0], s[1], s[2], s[3], s[4], s[6]]) });
     }
+
+    // the supervisor's draw: everyone who attended at least one day between two dates, in every school (read only)
+    if (op === 'draw') {
+      const from = url.searchParams.get('from'), to = url.searchParams.get('to');
+      if (!isDate(from) || !isDate(to) || from > to) return json({ error: 'bad_date' }, 400);
+      const schools = await countrySchools(who.cid);
+      const res = schools.length ? await pipeline(schools.flatMap((r) => { const k = schoolKeys(r.id); return [['HGETALL', k.c], ['HGETALL', k.m], ['HGETALL', k.a]]; })) : [];
+      const ud = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+      const now = Date.now(), names = [];
+      schools.forEach((r, i) => {
+        const st = schoolDay(parseHash(res[i * 3 + 1]), r.tz || 'Asia/Jerusalem', now);
+        if (!st.started) return;
+        // the dates → this school's day numbers (schools may have started on different dates)
+        const a = Math.max(1, (ud(from) - ud(st.startDate)) / 864e5 + 1), b = Math.min(st.cur, (ud(to) - ud(st.startDate)) / 864e5 + 1);
+        if (a > b) return;
+        const cs = parseHash(res[i * 3]), att = parseHash(res[i * 3 + 2]);
+        for (const [id, raw] of Object.entries(cs)) {
+          const bits = att[id] || '';
+          if (bits.slice(a - 1, b).includes('1')) { try { names.push([JSON.parse(raw).name, i, id]); } catch {} }
+        }
+      });
+      return json({ at: now, schools: schools.map((r) => r.name), names });
+    }
     return json({ error: 'bad_op' }, 400);
   } catch (e) { console.error(e); return json({ error: 'server_error' }, 500); }
 }

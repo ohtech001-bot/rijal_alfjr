@@ -104,6 +104,46 @@ button{cursor:pointer;border:0;background:none}
 .rp-range small{display:block;color:var(--muted);font-weight:800;font-size:12.5px;margin-bottom:4px}
 .rp-range .input{height:46px;padding:0 10px;font-size:14px}
 .rp-day{text-align:center;color:var(--muted);font-weight:700;margin:0 0 10px}
+.seg.seg3{grid-template-columns:repeat(3,1fr)}
+.seg.seg3 button{padding:10px 2px;font-size:14px}
+.ct-draw{grid-column:1 / -1}
+.dr-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
+.dr-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.dr-stats > div{background:var(--surface-2);border-radius:14px;padding:10px;text-align:center}
+.dr-stats b{display:block;font-size:26px;font-weight:900;color:var(--navy)}
+.dr-stats small{color:var(--muted);font-weight:700;font-size:12.5px}
+.dr-go{font-size:20px}
+.dr-go:disabled{opacity:.45;filter:grayscale(.4)}
+.dr-wins{display:flex;flex-direction:column;gap:8px}
+.dr-win{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.dr-win > div{flex:1}.dr-win b{display:block;font-weight:900}.dr-win small{color:var(--muted);font-weight:700;font-size:12.5px}
+.dr-names{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.dr-names summary{font-weight:800;cursor:pointer;color:var(--navy)}
+.dr-names div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dr-names span{background:var(--surface-2);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:700}
+.overlay.draw-ov{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(600px 420px at 50% 40%,#13704f 0%,#06291d 75%);overflow:hidden;animation:drIn .35s ease}
+@keyframes drIn{from{opacity:0}to{opacity:1}}
+.dr-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;color:#fff;width:100%}
+.dr-top{display:flex;align-items:center;gap:10px;font-size:15px;color:#cfe9dd;max-width:420px;width:100%;justify-content:space-between}
+.dr-mute{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);font-size:19px}
+.dr-wheel{position:relative;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+.dr-wheel canvas{display:block;border-radius:50%}
+.dr-pin{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:32px solid #f4c45a;z-index:2;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.dr-hub{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:30px;box-shadow:0 0 0 5px #f4c45a,0 6px 16px rgba(0,0,0,.35)}
+.dr-now{min-height:46px;font-size:30px;font-weight:900;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.4);max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-count{color:#a8d5c2;font-weight:700;font-size:14px}
+.dr-win-stage{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:24px}
+.dr-win-stage .confetti{position:absolute;inset:0;pointer-events:none}
+.dr-crown{font-size:84px;animation:drPop .7s cubic-bezier(.2,1.6,.4,1) both}
+.dr-lbl{font-size:18px;font-weight:800;color:#f4c45a;letter-spacing:.5px;animation:drUp .5s .2s both}
+.dr-name{font-size:clamp(40px,11vw,76px);font-weight:900;line-height:1.15;text-shadow:0 4px 26px rgba(244,196,90,.55);animation:drPop .8s .3s cubic-bezier(.2,1.5,.4,1) both;max-width:94vw;word-break:break-word}
+.dr-sub{font-size:20px;font-weight:800;color:#cfe9dd;animation:drUp .5s .6s both}
+.dr-left{margin-top:10px;color:#a8d5c2;font-weight:700;animation:drUp .5s .8s both}
+.dr-acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px;animation:drUp .5s 1s both;position:relative;z-index:2}
+.dr-acts .btn{min-width:180px}
+.dr-close{background:rgba(255,255,255,.14);color:#fff}
+@keyframes drPop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes drUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 
 /* day strip */
 .day-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -237,7 +277,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* bottom nav */
 .nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 10px calc(8px + var(--safe-b))}
-.nav-inner{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nav-inner{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .nav button{height:60px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-weight:800;font-size:13.5px}
 .nav button.active{background:var(--navy);color:#fff}
 
@@ -498,6 +538,10 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
       <button data-tab="tracking">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
         المتابعة
+      </button>
+      <button data-tab="draw">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+        القرعة
       </button>
     </div>
   </nav>
@@ -993,7 +1037,7 @@ function renderPage(){
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === UI.tab));
   $('#fab').classList.toggle('hidden', UI.tab !== 'attendance');
   renderHeader();
-  ({ attendance: renderAttendance, ranking: renderRanking, tracking: renderTracking, review: renderReview }[UI.tab] || renderAttendance)();
+  ({ attendance: renderAttendance, ranking: renderRanking, tracking: renderTracking, review: renderReview, draw: renderDraw }[UI.tab] || renderAttendance)();
 }
 document.querySelector('.nav').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -2559,7 +2603,7 @@ function showCountry(){
   $('#login').classList.add('hidden'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden');
   $('#adTitle').textContent = profile.name; $('#adSub').textContent = 'لوحة المشرف — كل المدارس';
   closeModal(); endUnlock(); ACT = null; ACT_NAME = ''; outbox = []; BASE = S = blank(); serverVer = null; REV++;
-  renderCountry(); loadCountry(); window.scrollTo({top:0});
+  CT.view = null; renderCountry(); loadCountry(); window.scrollTo({top:0});
 }
 async function loadCountry(){
   try{ const r = await api('/api/country?op=schools'); CT.schools = r.schools; CT.err = null; }
@@ -2568,6 +2612,7 @@ async function loadCountry(){
 }
 const schoolState = s => !s.started ? 'لم يبدأ التحدي' : s.ended ? `انتهى — ${s.cur} يوم` : `اليوم ${s.cur} من ${s.days}`;
 function renderCountry(){
+  if (CT.view === 'draw' && CT.schools) return renderCountryDraw();
   const L = CT.schools;
   let html = '';
   if (!L && !CT.err) html = `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
@@ -2584,6 +2629,7 @@ function renderCountry(){
         ${run.length ? `<button class="btn btn-red" data-ca="end">🏁 إنهاء التحدي</button>` : ''}
         ${st.length ? `<button class="btn btn-ghost" data-ca="reset">♻️ إعادة التحدي</button>` : ''}
         <button class="btn btn-ghost" data-ca="days">📅 عدد الأيام: ${same ? L[0].days : 'مختلف'}</button>
+        ${st.length ? `<button class="btn btn-gold ct-draw" data-ca="draw">🎡 القرعة لكل المدارس</button>` : ''}
       </div>
       <small class="hint">تستطيع كل مدرسة أيضاً تغيير ذلك لنفسها من قائمتها</small></div>
     <h2 class="ad-h ct-h">المدارس</h2>
@@ -2658,6 +2704,7 @@ function renderStatsTable(){
 const countryPost = body => api('/api/country', { method:'POST', body: JSON.stringify(body) });
 function countryAction(a){
   const L = CT.schools || [];
+  if (a === 'draw'){ CT.view = 'draw'; CT.draw = null; renderCountryDraw(); window.scrollTo({top:0}); return; }
   if (a === 'start') return countryStart(L);
   if (a === 'days') return countryDays(L);
   const end = a === 'end';
@@ -2803,6 +2850,253 @@ async function exportCountryPdf(sf){
   }finally{ box.remove(); pdfBusy = false; }
 }
 
+/* ================= القرعة (prize draw) =================
+   Everyone who attended at least one day of the chosen period enters with exactly the same chance
+   (crypto-grade randomness, no weighting by name or by number of days). 3 draws per period.
+   The draw only reads attendance; its results are kept on this phone (the database is not touched). */
+const DRAW_MAX = 3;
+// uniform random integer 0..n-1 (rejection sampling: no bias toward any index)
+function fairIndex(n){
+  const lim = Math.floor(0x100000000 / n) * n, u = new Uint32Array(1);
+  do crypto.getRandomValues(u); while (u[0] >= lim);
+  return u[0] % n;
+}
+// day / week / from–to over days 1..L (dateOf(n) = the label of day n)
+function drawPeriod(st, L){
+  // a new day (00:00) or a new week: go back to today / this week, whose attempts are fresh
+  if (st.L !== L){ st.d = L; st.w = Math.ceil(L / 7); st.L = L; }
+  if (st.mode === 'week'){
+    const W = Math.ceil(L / 7); st.w = Math.min(Math.max(1, st.w || W), W);
+    return { mode:'week', a:(st.w - 1) * 7 + 1, b:Math.min(st.w * 7, L), end:st.w * 7, w:st.w, W, label:`الأسبوع ${st.w}` };
+  }
+  if (st.mode === 'range'){
+    let a = Math.min(Math.max(1, st.a || 1), L), b = Math.min(Math.max(1, st.b || L), L);
+    if (a > b) [a, b] = [b, a];
+    return { mode:'range', a, b, label: a === b ? `اليوم ${a}` : `الأيام ${a}–${b}` };
+  }
+  st.mode = 'day'; st.d = Math.min(Math.max(1, st.d || L), L);
+  return { mode:'day', a:st.d, b:st.d, label:`اليوم ${st.d}` };
+}
+function drawBar(per, L, dateOf){
+  const range = per.a === per.b ? dateOf(per.a) : `${dateOf(per.a)} – ${dateOf(per.b)}`;
+  let h = `<div class="seg seg3 rp-seg">${[['day','حسب اليوم'], ['week','حسب الأسبوع'], ['range','أيام محددة']].map(([k, l]) =>
+    `<button type="button" data-dpm="${k}" class="${per.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const step = (t, s, back, next) => `<div class="rp-step"><button type="button" data-dps="-1" ${back ? '' : 'disabled'} aria-label="السابق">›</button>
+    <div><b>${t}</b><small>${s}</small></div><button type="button" data-dps="1" ${next ? '' : 'disabled'} aria-label="التالي">‹</button></div>`;
+  if (per.mode === 'day') h += step(per.a === L ? `اليوم ${per.a} (اليوم)` : `اليوم ${per.a}`, dateOf(per.a), per.a > 1, per.a < L);
+  if (per.mode === 'week') h += step(`الأسبوع ${per.w}`, `الأيام ${per.a}–${per.b} · ${range}`, per.w > 1, per.w < per.W);
+  if (per.mode === 'range'){
+    const opts = v => Array.from({ length: L }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>يوم ${i + 1} · ${dateOf(i + 1)}</option>`).join('');
+    h += `<div class="rp-range"><label><small>من</small><select class="input" data-dpr="a">${opts(per.a)}</select></label>
+      <label><small>إلى</small><select class="input" data-dpr="b">${opts(per.b)}</select></label></div>`;
+  }
+  return h;
+}
+function bindDrawBar(root, st, per, rerender){
+  root.querySelectorAll('[data-dpm]').forEach(b => b.onclick = () => { st.mode = b.dataset.dpm; rerender(); });
+  root.querySelectorAll('[data-dps]').forEach(b => b.onclick = () => { const s = +b.dataset.dps; if (per.mode === 'week') st.w = per.w + s; else st.d = per.a + s; rerender(); });
+  root.querySelectorAll('[data-dpr]').forEach(x => x.onchange = () => { st[x.dataset.dpr] = +x.value; rerender(); });
+}
+// winners of a period, kept on this phone
+// the week's key is the whole week (not the days passed so far), so its 3 attempts last 7 days
+const drawKey = (scope, per) => `rf2_draw_${scope}_${per.mode}_${per.a}-${per.end || per.b}`;
+const drawWinners = key => lsJson(key) || [];
+// the page body shared by a school and the supervisor
+function drawPanel(per, pool, winners, note){
+  const left = Math.max(0, DRAW_MAX - winners.length);
+  let h = `<div class="dr-card">
+      <div class="dr-stats"><div><b>${pool.length.toLocaleString('ar')}</b><small>في القرعة</small></div>
+        <div><b>${left}</b><small>محاولات متبقية من ${DRAW_MAX}</small></div></div>
+      <button class="btn btn-gold btn-block btn-xl dr-go" id="drGo" ${!pool.length || !left ? 'disabled' : ''}>🎡 ابدأ القرعة</button>
+      <small class="hint" style="text-align:center">${!left ? 'انتهت محاولات هذه الفترة' : !pool.length ? 'لا يوجد من حضر في هذه الفترة' : note}</small></div>`;
+  if (winners.length) h += `<h3 class="rk-h">🏆 فائزو ${per.label}</h3><div class="dr-wins">${winners.map((w, i) => `
+      <div class="dr-win"><span class="rank r${Math.min(i + 1, 3)}">${i + 1}</span><div><b>${esc(w.n)}</b>${w.s ? `<small>${esc(w.s)}</small>` : ''}</div>
+        <small>${new Date(w.t).toLocaleTimeString('ar', { hour:'numeric', minute:'2-digit' })}</small></div>`).join('')}</div>`;
+  if (pool.length) h += `<details class="dr-names"><summary>أسماء المشاركين في القرعة (${pool.length.toLocaleString('ar')})</summary>
+      <div>${pool.slice(0, 400).map(p => `<span>${esc(p.name)}</span>`).join('')}${pool.length > 400 ? `<span>و${(pool.length - 400).toLocaleString('ar')} آخرون…</span>` : ''}</div></details>`;
+  return h;
+}
+// pick first (and save), then spin so the wheel lands on the pick
+function startDraw(pool, key, title, rerender){
+  const winners = drawWinners(key);
+  if (!pool.length || winners.length >= DRAW_MAX) return;
+  const w = pool[fairIndex(pool.length)];
+  winners.push({ id: w.id, n: w.name, s: w.sub || '', t: Date.now() });
+  lsSet(key, JSON.stringify(winners));
+  spinWheel(pool, w, title, DRAW_MAX - winners.length, again => {
+    rerender();
+    if (again) setTimeout(() => { const b = document.getElementById('drGo'); if (b && !b.disabled) b.click(); }, 60);
+  });
+}
+
+/* ---- school page ---- */
+function renderDraw(){
+  const st = UI.dp || (UI.dp = { mode:'day' });
+  let html = `<div class="page-title"><h2>القرعة 🎡</h2></div>`;
+  if (!started() || !S.contestants.length){
+    view.innerHTML = html + `<div class="empty"><div class="big">🎡</div><b>القرعة بعد بدء المسابقة</b>تدخل القرعة أسماء من حضروا في اليوم أو الأسبوع الذي تختاره</div>`; return;
+  }
+  const L = curDay(), per = drawPeriod(st, L), key = drawKey(ACT, per), winners = drawWinners(key);
+  const won = new Set(winners.map(w => w.id));
+  const pool = S.contestants.filter(c => { if (won.has(c.id)) return false; const s = S.att[c.id] || ''; for (let d = per.a; d <= per.b; d++) if (s[d - 1] === '1') return true; return false; })
+    .map(c => ({ id: c.id, name: c.name }));
+  html += drawBar(per, L, shortDate) + drawPanel(per, pool, winners, 'كل من حضر يوماً واحداً على الأقل في هذه الفترة يدخل بفرصة متساوية');
+  view.innerHTML = html;
+  bindDrawBar(view, st, per, renderDraw);
+  $('#drGo').onclick = () => startDraw(pool, key, `${ACT_NAME} · ${per.label}`, renderDraw);
+}
+
+/* ---- the wheel ---- */
+const WHEEL_COLORS = ['#0b4a35', '#e6a92e', '#12a36a', '#c2410c', '#1d6fb8', '#7c3aed', '#0e7490', '#be185d'];
+let drawMuted = lsGet('rf2_draw_mute') === '1';
+function spinWheel(pool, winner, title, left, done){
+  // fewer than 2 names still spins: show the name twice so the wheel has a shape
+  const segs = pool.length === 1 ? [pool[0], pool[0]] : pool;
+  const wi = pool.length === 1 ? 0 : pool.indexOf(winner);
+  const n = segs.length, seg = 2 * Math.PI / n, labels = n <= 48;
+  const ov = document.createElement('div');
+  ov.className = 'overlay draw-ov';
+  ov.innerHTML = `<div class="dr-stage">
+      <div class="dr-top"><b>${esc(title)}</b><button type="button" class="dr-mute" aria-label="الصوت">${drawMuted ? '🔇' : '🔊'}</button></div>
+      <div class="dr-wheel"><div class="dr-pin"></div><canvas></canvas><div class="dr-hub">🎡</div></div>
+      <div class="dr-now">&nbsp;</div>
+      <div class="dr-count">${pool.length.toLocaleString('ar')} في القرعة</div>
+    </div>`;
+  document.body.appendChild(ov);
+  const cv = ov.querySelector('canvas'), now = ov.querySelector('.dr-now');
+  const size = Math.min(360, window.innerWidth - 40, window.innerHeight - 260), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = cv.height = size * dpr; cv.style.width = cv.style.height = size + 'px';
+  const ctx = cv.getContext('2d'), R = size / 2;
+  // draw once into an offscreen canvas, then only rotate it (smooth even with hundreds of names)
+  const off = document.createElement('canvas'); off.width = off.height = size * dpr;
+  const o = off.getContext('2d'); o.scale(dpr, dpr); o.translate(R, R);
+  for (let i = 0; i < n; i++){
+    const a0 = -Math.PI / 2 + i * seg;
+    o.beginPath(); o.moveTo(0, 0); o.arc(0, 0, R - 6, a0, a0 + seg); o.closePath();
+    o.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length]; o.fill();
+    if (n <= 180){ o.strokeStyle = 'rgba(255,255,255,.55)'; o.lineWidth = n > 60 ? .5 : 1.5; o.stroke(); }
+    if (labels){
+      const mid = a0 + seg / 2, flip = Math.cos(mid) < 0;   // left half: turn the text so it is not upside down
+      o.save(); o.rotate(flip ? mid + Math.PI : mid);
+      o.fillStyle = '#fff'; o.textAlign = flip ? 'left' : 'right'; o.textBaseline = 'middle';
+      o.font = `800 ${Math.max(9, Math.min(16, Math.floor(seg * R * .55)))}px Tajawal, sans-serif`;
+      let t = segs[i].name; const max = R * .62;
+      while (o.measureText(t).width > max && t.length > 3) t = t.slice(0, -2);
+      if (t !== segs[i].name) t += '…';
+      o.fillText(t, flip ? -(R - 16) : R - 16, 0); o.restore();
+    }
+  }
+  o.beginPath(); o.arc(0, 0, R - 3, 0, 2 * Math.PI); o.lineWidth = 6; o.strokeStyle = '#f4c45a'; o.stroke();
+  const paint = rot => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate(rot); ctx.drawImage(off, -cv.width / 2, -cv.height / 2); };
+  const under = rot => { const th = ((-rot) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); return Math.floor(th / seg) % n; };
+  // land inside the winner's slice (not on its edge)
+  const f = .2 + Math.random() * .6, turns = 7 + Math.floor(Math.random() * 3);
+  const end = turns * 2 * Math.PI + (2 * Math.PI - (wi + f) * seg);
+  const DUR = 7200, ease = t => 1 - Math.pow(1 - t, 4);
+  const snd = drawSound(DUR);
+  ov.querySelector('.dr-mute').onclick = e => { drawMuted = !drawMuted; lsSet('rf2_draw_mute', drawMuted ? '1' : '0'); e.currentTarget.textContent = drawMuted ? '🔇' : '🔊'; snd.mute(drawMuted); };
+  let t0 = null, last = -1;
+  const frame = ts => {
+    if (!ov.isConnected){ snd.stop(); return; }
+    if (t0 === null) t0 = ts;
+    const p = Math.min(1, (ts - t0) / DUR), rot = end * ease(p);
+    paint(rot);
+    const i = under(rot);
+    if (i !== last){ last = i; now.textContent = segs[i].name; snd.tick(); }
+    if (p < 1) requestAnimationFrame(frame);
+    else { snd.finale(); setTimeout(() => showWinner(ov, winner, left, done), 650); }
+  };
+  paint(0); requestAnimationFrame(frame);
+}
+function showWinner(ov, w, left, done){
+  if (!ov.isConnected) return;
+  const colors = ['#f4b73f','#ffffff','#3ccf91','#ec6aa0','#3a86ff','#ffd877'];
+  let conf = '';
+  for (let i = 0; i < 70; i++) conf += `<i style="left:${Math.random()*100}%;background:${colors[i%colors.length]};animation-duration:${2.4+Math.random()*3}s;animation-delay:${Math.random()*1.5}s;transform:rotate(${Math.random()*360}deg)"></i>`;
+  ov.innerHTML = `<div class="dr-win-stage"><div class="confetti">${conf}</div>
+      <div class="dr-crown">🏆</div><div class="dr-lbl">الفائز في القرعة</div>
+      <div class="dr-name">${esc(w.name)}</div>${w.sub ? `<div class="dr-sub">${esc(w.sub)}</div>` : ''}
+      <div class="dr-left">${left ? `متبقٍ ${left} ${left === 1 ? 'محاولة' : 'محاولات'} لهذه الفترة` : 'انتهت محاولات هذه الفترة'}</div>
+      <div class="dr-acts">${left ? `<button class="btn btn-gold btn-xl" data-d="again">🎡 قرعة من جديد</button>` : ''}
+        <button class="btn btn-ghost btn-xl dr-close" data-d="close">إغلاق القرعة</button></div></div>`;
+  ov.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; ov.remove(); done(b.dataset.d === 'again'); };
+}
+/* sounds made in the browser (no files): drum roll that speeds up, ticks as names pass, then a fanfare and a cymbal */
+function drawSound(dur){
+  let ac; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return { tick(){}, finale(){}, stop(){}, mute(){} }; }
+  const out = ac.createGain(); out.gain.value = drawMuted ? 0 : .9; out.connect(ac.destination);
+  const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = noise.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const hit = (t, vol, freq = 1800, len = .07) => {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = .8;
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    s.connect(bp); bp.connect(g); g.connect(out); s.start(t); s.stop(t + len + .02);
+  };
+  const tone = (t, f, len, type = 'sawtooth', vol = .16) => {
+    const o = ac.createOscillator(); o.type = type; o.frequency.value = f;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02);
+    g.gain.setValueAtTime(vol, t + len * .7); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + len + .05);
+  };
+  // drum roll: hits get closer and louder until the wheel stops
+  const t0 = ac.currentTime + .05, T = dur / 1000;
+  for (let t = 0; t < T; ){ const p = t / T; hit(t0 + t, .12 + .3 * p, 1500 + 900 * p); t += .11 - .07 * p; }
+  let lastTick = 0;
+  return {
+    tick(){ const t = ac.currentTime; if (t - lastTick < .045) return; lastTick = t; tone(t, 1250, .03, 'square', .05); },
+    finale(){
+      const t = ac.currentTime + .02;
+      // boom
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .5);
+      g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .6); o.connect(g); g.connect(out); o.start(t); o.stop(t + .65);
+      hit(t, .7, 5000, 1.6);   // cymbal
+      // fanfare: ta-ta-ta-taaa
+      [[392, 0, .14], [392, .16, .14], [392, .32, .14], [523, .48, .9]].forEach(([f, s, l]) => { tone(t + .1 + s, f, l); tone(t + .1 + s, f * 1.5, l, 'square', .05); });
+      [659, 784].forEach(f => tone(t + .58, f, .8, 'sawtooth', .09));
+      setTimeout(() => ac.close().catch(() => {}), 2600);
+    },
+    stop(){ ac.close().catch(() => {}); },
+    mute(m){ out.gain.value = m ? 0 : .9; },
+  };
+}
+
+/* ---- the supervisor: one draw over all schools ----
+   Days count from the earliest school start; the server returns who attended between two dates (read only). */
+function countryDrawBase(){
+  const st = (CT.schools || []).filter(s => s.started).map(s => s.startDate).sort();
+  return st[0] || null;
+}
+const isoPlus = (iso, n) => { const t = new Date(toUTC(iso) + n * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+function renderCountryDraw(){
+  const v = $('#adView'), st = CT.dp || (CT.dp = { mode:'day' }), base = countryDrawBase();
+  let html = `<button type="button" class="ad-back" id="drBack">→ لوحة المدارس</button><div class="page-title"><h2>قرعة كل المدارس 🎡</h2></div>`;
+  if (!base){ v.innerHTML = html + `<div class="empty"><div class="big">🎡</div><b>القرعة بعد بدء التحدي</b></div>`; $('#drBack').onclick = () => { CT.view = null; renderCountry(); }; return; }
+  const L = Math.max(1, diffDays(base, todayStr()) + 1), per = drawPeriod(st, L);
+  const dateOf = n => new Date(toUTC(base) + (n - 1) * 864e5).toLocaleDateString('ar', { day:'numeric', month:'long', timeZone:'UTC' });
+  const from = isoPlus(base, per.a - 1), to = isoPlus(base, per.b - 1), q = from + '_' + to;
+  const key = `rf2_draw_c${profile.cid}_${per.mode}_${from}_${per.end ? isoPlus(base, per.end - 1) : to}`, winners = drawWinners(key);
+  html += drawBar(per, L, dateOf);
+  if (!CT.draw || CT.draw.q !== q){
+    v.innerHTML = html + `<div class="empty"><div class="big">⏳</div><b>جارٍ جلب أسماء الحاضرين…</b></div>`;
+    bindDrawBar(v, st, per, renderCountryDraw); $('#drBack').onclick = () => { CT.view = null; renderCountry(); };
+    if (!CT.drawBusy){
+      CT.drawBusy = true;
+      api(`/api/country?op=draw&from=${from}&to=${to}`).then(r => { CT.draw = { q, ...r }; }).catch(() => { toast('تعذّر جلب الأسماء — تحقق من الاتصال','bad'); CT.draw = { q, schools:[], names:[] }; })
+        .finally(() => { CT.drawBusy = false; if (CT.view === 'draw' && isCountry() && !ACT) renderCountryDraw(); });
+    }
+    return;
+  }
+  const won = new Set(winners.map(w => w.id));
+  const pool = CT.draw.names.map(([name, si, id]) => ({ id: si + ':' + id, name, sub: CT.draw.schools[si] })).filter(p => !won.has(p.id));
+  html += drawPanel(per, pool, winners, `حضور كل المدارس (${CT.draw.schools.length}) — كل من حضر يوماً واحداً على الأقل يدخل بفرصة متساوية`);
+  v.innerHTML = html;
+  bindDrawBar(v, st, per, renderCountryDraw);
+  $('#drBack').onclick = () => { CT.view = null; renderCountry(); window.scrollTo({top:0}); };
+  $('#drGo').onclick = () => startDraw(pool, key, `${profile.name} · كل المدارس · ${per.label}`, renderCountryDraw);
+}
 /* ================= Logout ================= */
 async function logout(){
   closeModal();

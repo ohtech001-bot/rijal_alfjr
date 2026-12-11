@@ -178,6 +178,21 @@ button{cursor:pointer;border:0;background:none}
 .chips{position:sticky;top:var(--hdr-h,0px);z-index:15;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
   margin:0 -16px 12px;padding:10px 16px;background:linear-gradient(var(--bg) 82%,rgba(243,245,250,0))}
 .chip{min-width:0;height:44px;padding:0 4px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;box-shadow:0 2px 8px rgba(8,57,42,.05)}
+.ad-card{flex-wrap:wrap}
+.ad-actions.ad-three{flex:1 1 100%;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.ad-actions.ad-three .btn{padding:0 6px;height:44px;font-size:14px}
+.ad-del{color:var(--red)}
+.reg-seg .reg-fixed{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:14px}
+.pseg{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pseg button{height:52px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;box-shadow:0 2px 8px rgba(8,57,42,.05)}
+.pseg b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--navy)}
+.pseg small{font-size:12.5px;font-weight:800;color:var(--muted)}
+.pseg .ok b{color:var(--green)} .pseg .no b{color:var(--red)}
+.pseg button.on{background:var(--navy);border-color:var(--navy)} .pseg button.on b,.pseg button.on small{color:#fff}
+.pseg .ok.on{background:var(--green);border-color:var(--green)} .pseg .no.on{background:var(--red);border-color:var(--red)}
+.pbar{grid-column:1 / -1;position:relative;height:22px;margin-top:6px;border-radius:99px;background:var(--red-bg);overflow:hidden}
+.pbar i{position:absolute;top:0;bottom:0;right:0;background:linear-gradient(270deg,#3ccf91,var(--green));border-radius:99px;transition:width .3s}
+.pbar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:800;line-height:22px;color:var(--ink)}
 .absent-toggle{grid-column:1 / -1;height:42px;border-radius:14px;border:1.5px dashed #f0b4b4;background:var(--surface);color:var(--red);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
 .absent-toggle .n{background:var(--red-bg);border-radius:99px;padding:0 9px;font-size:13px;line-height:22px}
 .absent-toggle.on{background:var(--red);color:#fff;border-style:solid;border-color:var(--red)}
@@ -494,7 +509,7 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
 
 <!-- ============ APP ============ -->
 <div id="app" class="hidden">
-  <div class="as-admin hidden" id="asAdmin"><span>👤 أنت داخل <b id="asAdminName"></b> كمشرف</span><button type="button" id="asAdminBack">← لوحة المدارس</button></div>
+  <div class="as-admin hidden" id="asAdmin"><span>👤 أنت داخل <b id="asAdminName"></b> <span id="asAdminRole">كمشرف</span></span><button type="button" id="asAdminBack">← لوحة المدارس</button></div>
   <header class="topbar">
     <div class="topbar-row">
       <div class="brand">
@@ -590,9 +605,9 @@ const CATS = {
 const AGE_CATS = ['kg','pri','mid','sec','adv'];
 let CAT_ORDER = AGE_CATS;
 // each school chooses: name + age (age categories) or name only (one list, no categories)
-let ASK_AGE = true;
-function setAgeMode(on){
-  ASK_AGE = on !== false; CAT_ORDER = ASK_AGE ? AGE_CATS : ['one'];
+let ASK_AGE = true, ASK_PHONE = false;   // the owner also chooses for each school whether a phone number is registered
+function setAgeMode(on, phone){
+  ASK_AGE = on !== false; ASK_PHONE = !!phone; CAT_ORDER = ASK_AGE ? AGE_CATS : ['one'];
   if (!ASK_AGE){ UI.filter = UI.rfilter = UI.tfilter = 'all'; }
   REV++;
 }
@@ -759,10 +774,10 @@ async function pull(){
 // the owner renamed the school or changed name/age mode: apply it without logging out
 function applySchool(sc){
   if (!profile || isAdmin()) return;
-  const askAge = sc.askAge !== false;
-  if (sc.name === ACT_NAME && askAge === ASK_AGE) return;
-  if (profile.role === 'school'){ profile.name = sc.name; profile.askAge = askAge; lsSet(PROFILE_KEY, JSON.stringify(profile)); }
-  ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge); softRender();
+  const askAge = sc.askAge !== false, askPhone = !!sc.askPhone;
+  if (sc.name === ACT_NAME && askAge === ASK_AGE && askPhone === ASK_PHONE) return;
+  if (profile.role === 'school'){ profile.name = sc.name; profile.askAge = askAge; profile.askPhone = askPhone; lsSet(PROFILE_KEY, JSON.stringify(profile)); }
+  ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge, askPhone); softRender();
 }
 function softRender(){
   if (document.querySelector('.overlay')){ needRender = true; return; }
@@ -974,15 +989,18 @@ function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classLis
 function showApp(){
   $('#login').classList.add('hidden'); $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#hdrTitle').textContent = ACT_NAME || 'تحدّي رجال الفجر';
-  $('#asAdmin').classList.toggle('hidden', !isCountry());
-  if (isCountry()) $('#asAdminName').textContent = ACT_NAME;
+  $('#asAdmin').classList.toggle('hidden', !isCountry() && !isAdmin());
+  if (isCountry() || isAdmin()){
+    $('#asAdminName').textContent = ACT_NAME; $('#asAdminRole').textContent = isAdmin() ? 'كمالك المنظومة' : 'كمشرف';
+    $('#asAdminBack').textContent = isAdmin() ? '← لوحة الإدارة' : '← لوحة المدارس';
+  }
   setSync(); render();
 }
 // a school goes straight to its school; the owner and the country supervisor open their panels
 function enterAfterLogin(){
   if (isAdmin()){ ACT = null; showAdmin(); return; }
   if (isCountry()){ ACT = null; showCountry(); return; }
-  ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge); loadSchool(); showApp(); flush(); pull();
+  ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge, profile.askPhone); loadSchool(); showApp(); flush(); pull();
 }
 function setSession(r){
   token = r.token; profile = r.profile;
@@ -1114,13 +1132,6 @@ function renderAttendance(){
     }
     html += `<div class="day-head"><span class="lbl">${isToday?'📍 اليوم الحالي':'📅 يوم سابق'} — يوم ${UI.day}</span><span class="date">${dayDate(UI.day)}</span></div>
       <div class="day-strip" id="dayStrip">${pills.join('')}</div>`;
-    // the selected day at a glance: everyone / present / not present (tap "not present" to list them)
-    if (S.contestants.length){
-      const n = S.contestants.length, p = presentSet(UI.day).size;
-      html += `<div class="st3"><div><b>${n.toLocaleString('ar')}</b><small>المشاركون</small></div>
-        <div class="ok"><b>${p.toLocaleString('ar')}</b><small>${isToday ? 'حضروا اليوم' : 'حضروا'}</small></div>
-        <button type="button" class="no ${UI.absentOnly ? 'on' : ''}" id="absentTile"><b>${(n - p).toLocaleString('ar')}</b><small>${isToday ? 'لم يحضروا بعد' : 'لم يحضروا'}</small></button></div>`;
-    }
   }
 
   if (!S.contestants.length){
@@ -1131,20 +1142,27 @@ function renderAttendance(){
   html += `${searchBox('attQ', UI.q)}`;
   const ps = started() ? presentSet(UI.day) : new Set();
   const closed = started() && isClosed(UI.day);
-  // "not attended" filter: view-only, hides names already marked present for the selected day
+  // the selected day (and category): all / present / not attended, and the attendance bar — view only
   let toggle = '';
+  const pf = started() ? (UI.pf || 'all') : 'all';
   if (started()){
-    const missing = filterList('', UI.filter).filter(c => !ps.has(c.id)).length;
+    const base = filterList('', UI.filter);
+    const nAll = base.length, nPresent = base.filter(c => ps.has(c.id)).length, nMissing = nAll - nPresent;
     const isTodaySel = !S.ended && UI.day === Math.min(rawDay(), totalDays());
-    toggle = `<button class="absent-toggle ${UI.absentOnly?'on':''}" id="absentBtn">
-      ${UI.absentOnly ? '✕ عرض الجميع' : `⏳ لم يحضر ${isTodaySel ? 'اليوم' : 'في يوم ' + UI.day}`}
-      <span class="n">${missing}</span></button>`;
+    const pct = nAll ? Math.round(nPresent / nAll * 100) : 0;
+    toggle = `<div class="pseg">
+        <button type="button" class="${pf === 'all' ? 'on' : ''}" data-pf="all"><b>${nAll.toLocaleString('ar')}</b><small>👥 الكل</small></button>
+        <button type="button" class="ok ${pf === 'present' ? 'on' : ''}" data-pf="present"><b>${nPresent.toLocaleString('ar')}</b><small>✓ حضر</small></button>
+        <button type="button" class="no ${pf === 'absent' ? 'on' : ''}" data-pf="absent"><b>${nMissing.toLocaleString('ar')}</b><small>⏳ لم يحضر</small></button>
+      </div>
+      <div class="pbar"><i style="width:${pct}%"></i><span>${isTodaySel ? 'اليوم' : 'يوم ' + UI.day} · نسبة الحضور ${pct}%</span></div>`;
   }
   html += chipsHtml(UI.filter, 'data-filter', toggle, true);
 
   let list = filterList(UI.q, UI.filter);
-  const absentMode = started() && UI.absentOnly;
+  const absentMode = pf === 'absent', presentMode = pf === 'present';
   if (absentMode) list = list.filter(c => !ps.has(c.id));
+  if (presentMode) list = list.filter(c => ps.has(c.id));
   const cats = UI.filter === 'all' ? CAT_ORDER : [UI.filter];
   let any = false, shown = 0;
   const byCat = {}; CAT_ORDER.forEach(k => byCat[k] = []);
@@ -1154,7 +1172,7 @@ function renderAttendance(){
     const all = byCat[k];
     const items = list.filter(c => catOf(c.age) === k);
     if (shown >= UI.limit && items.length) return;
-    if (!items.length && (UI.q || UI.filter === 'all' || absentMode)) return;
+    if (!items.length && (UI.q || UI.filter === 'all' || absentMode || presentMode)) return;
     any = true;
     const pc = all.filter(c => ps.has(c.id)).length;
     html += `<section class="cat cat-${k}">
@@ -1177,7 +1195,9 @@ function renderAttendance(){
     html += `</div></section>`;
   });
   html += moreBtn(shown, list.length);
-  if (!any) html += absentMode && !UI.q
+  if (!any) html += presentMode && !UI.q
+    ? `<div class="empty"><div class="big">⏳</div><b>لم يُسجَّل أي حضور بعد</b>في هذا اليوم${UI.filter !== 'all' ? ' وهذه الفئة' : ''}</div>`
+    : absentMode && !UI.q
     ? `<div class="empty"><div class="big">🎉</div><b>حضر الجميع في هذا اليوم</b>لا يوجد متسابق غائب${UI.filter !== 'all' ? ' في هذه الفئة' : ''}</div>`
     : `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b>جرّب اسماً آخر</div>`;
 
@@ -1194,8 +1214,7 @@ function bindAttendance(){
     const act = strip.querySelector('.active'); if (act) act.scrollIntoView({inline:'center', block:'nearest'});
   }
   view.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { UI.filter = b.dataset.filter; UI.limit = PAGE; saveUI(); renderAttendance(); });
-  const ab = $('#absentBtn'); if (ab) ab.onclick = () => { UI.absentOnly = !UI.absentOnly; renderAttendance(); };
-  const at = $('#absentTile'); if (at) at.onclick = () => { UI.absentOnly = !UI.absentOnly; UI.filter = 'all'; UI.limit = PAGE; renderAttendance(); };
+  view.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { UI.pf = b.dataset.pf; UI.limit = PAGE; renderAttendance(); });
   view.querySelectorAll('.row[data-id]').forEach(r => r.onclick = () => fillOpen(UI.day) ? quickMark(r.dataset.id) : markDialog(r.dataset.id));
   const fd = $('#fillDone'); if (fd) fd.onclick = finishFill;
   const rv = $('#rvBar'); if (rv) rv.onclick = openReview;
@@ -1273,6 +1292,7 @@ function contestantForm(existing){
       <div class="field"><label>الاسم الثلاثي</label><input class="input" id="fName" value="${esc(c.name)}" placeholder="مثال: محمد أحمد علي" autocomplete="off"></div>
       <div class="field" ${ASK_AGE ? '' : 'hidden'}><label>العمر</label><input class="input" id="fAge" type="number" inputmode="numeric" min="2" max="99" value="${esc(c.age)}" placeholder="بالسنوات">
         <div class="cat-preview" id="fCat"></div></div>
+      <div class="field" ${ASK_PHONE ? '' : 'hidden'}><label>رقم الهاتف</label><input class="input" id="fPhone" type="tel" inputmode="tel" dir="ltr" value="${esc(c.phone || '')}" placeholder="05xxxxxxxx" autocomplete="off"></div>
       <div class="err" id="fErr"></div>
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${existing?'حفظ':'إضافة'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
@@ -1289,11 +1309,15 @@ function contestantForm(existing){
     const a = parseInt(age.value,10);
     if (name.split(' ').length < 3) return err.textContent = 'الرجاء إدخال الاسم الثلاثي كاملاً';
     if (ASK_AGE && !(a >= 2 && a <= 99)) return err.textContent = 'العمر يجب أن يكون بين 2 و 99';
+    const phone = cleanPhone(m.querySelector('#fPhone').value);
+    if (ASK_PHONE && !phone) return err.textContent = 'أدخل رقم هاتف صحيحاً (7 أرقام على الأقل)';
     const dup = S.contestants.find(x => norm(x.name) === norm(name) && (!existing || x.id !== existing.id));
     if (dup) return err.textContent = 'هذا الاسم مسجّل مسبقاً';
     const ageVal = ASK_AGE ? a : (existing ? existing.age : null);
-    if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:ageVal }) }); toast('تم حفظ التعديلات','ok'); }
-    else { commit({ t:'upsert', c:{ id:uid(), name, age:ageVal, createdAt:Date.now() } }); toast(ASK_AGE ? `تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}` : `تمت إضافة ${name.split(' ')[0]}`,'ok'); }
+    // a phone already saved stays when the school doesn't ask for phones
+    const ph = ASK_PHONE ? { phone } : existing && existing.phone ? { phone: existing.phone } : {};
+    if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:ageVal }, ph) }); toast('تم حفظ التعديلات','ok'); }
+    else { commit({ t:'upsert', c:{ id:uid(), name, age:ageVal, ...ph, createdAt:Date.now() } }); toast(ASK_AGE ? `تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}` : `تمت إضافة ${name.split(' ')[0]}`,'ok'); }
     closeModal(); render();
   });
 }
@@ -1610,7 +1634,8 @@ function trackDialog(id){
     <div class="big-avatar av-${k}">${esc(initial(c.name))}</div>
     <h3>${esc(c.name)}</h3>
     <div class="kv" style="justify-content:center">
-      ${ASK_AGE ? `<span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>` : ''}    </div>
+      ${ASK_AGE ? `<span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>` : ''}
+      ${c.phone ? `<span>📞 <a href="tel:${esc(c.phone)}" dir="ltr"><b>${esc(c.phone)}</b></a></span>` : ''}    </div>
     ${started() ? `
     <div class="stats3">
       <div class="stat-box sb-g"><b>${p}</b><small>أيام الحضور</small></div>
@@ -1692,6 +1717,8 @@ const manageLinks = `<div class="manage"><button type="button" data-a="edit">✏
    One line per student: name [, age] [, day marks…]. Cells are separated by Tab (copied
    from Excel) or by comma. Existing names only get their attendance updated. */
 const arDigits = s => String(s).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
+// a phone number: digits (and a leading +) only, 7–15 digits; '' when not valid
+const cleanPhone = s => { const p = arDigits(s || '').replace(/[^\d+]/g, '').replace(/(?!^)\+/g, ''); return /^\+?\d{7,15}$/.test(p) ? p : ''; };
 const MARK_YES = /^(✓|✔|✅|☑|√|v|1|ح|حاضر|نعم|y|yes|\+|\*)$/i;
 const MARK_NO  = /^(x|×|✗|✘|❌|0|غ|غائب|لا|n|no|-|–)?$/i;
 // days that can be written now: open today, during the entry period, or while unlocked
@@ -2049,6 +2076,7 @@ $('#menuBtn').onclick = () => {
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
   if (isCountry()) items.push(['back','🏫','رجوع إلى لوحة المدارس','']);
+  if (isAdmin()) items.push(['back','🏛️','رجوع إلى لوحة الإدارة','']);
   items.push(['logout','🚪','تسجيل الخروج','']);
   const m = openModal(`<h3>القائمة</h3><p class="msub">${S.contestants.length} متسابق${started()?` · اليوم ${curDay()} من ${totalDays()}`:''}</p>
     ${items.map(([a,i,l,c]) => `<button class="menu-item ${c}" data-m="${a}"><span class="mi">${i}</span>${l}</button>`).join('')}
@@ -2071,7 +2099,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'excel'){ closeModal(); exportExcel(period()); }
     else if (a === 'export') exportData();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
-    else if (a === 'back') leaveSchool();
+    else if (a === 'back'){ closeModal(); leaveSchool(); }
     else if (a === 'logout') logout();
   });
 };
@@ -2272,12 +2300,12 @@ async function exportExcel(per){
 
     // 1) ranking for the period
     const rows = rankRows(per, 'all');
-    const rh = ['المرتبة', 'اسم الطالب', ...(ASK_AGE ? ['العمر', 'الفئة'] : []), 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'];
-    const ws1 = sheet('الترتيب', `الترتيب (${per.label})`, [10, 34, ...(ASK_AGE ? [8, 14] : []), 13, 13, 14]);
+    const rh = ['المرتبة', 'اسم الطالب', ...(ASK_AGE ? ['العمر', 'الفئة'] : []), ...(ASK_PHONE ? ['رقم الهاتف'] : []), 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'];
+    const ws1 = sheet('الترتيب', `الترتيب (${per.label})`, [10, 34, ...(ASK_AGE ? [8, 14] : []), ...(ASK_PHONE ? [16] : []), 13, 13, 14]);
     header(ws1, rh);
     rows.forEach((r, i) => {
       const done = r.n + r.x;
-      const row = body(ws1, i, [r.rank, r.c.name, ...(ASK_AGE ? [r.c.age, CATS[catOf(r.c.age)].label] : []), r.n, r.x, done ? r.n / done : null], 2);
+      const row = body(ws1, i, [r.rank, r.c.name, ...(ASK_AGE ? [r.c.age, CATS[catOf(r.c.age)].label] : []), ...(ASK_PHONE ? [r.c.phone || ''] : []), r.n, r.x, done ? r.n / done : null], 2);
       const pc = row.getCell(rh.length); pc.numFmt = '0%';
       row.getCell(rh.length - 2).font = F({ bold:true, color:{ argb:GREEN } });
       if (r.n > 0 && r.rank <= 3){ const c = row.getCell(1); c.fill = fill(MEDAL[r.rank - 1]); c.font = F({ bold:true }); row.getCell(2).font = F({ bold:true }); }
@@ -2380,15 +2408,18 @@ const pwField = (id, label, hint, gen) => `
     <div class="pw-wrap"><input class="input" id="${id}" dir="ltr" autocomplete="new-password" placeholder="${gen ? '6 أحرف على الأقل' : 'اتركها فارغة لعدم التغيير'}" value="${gen ? genPw() : ''}">
       <button type="button" class="pw-gen" data-gen="${id}" title="توليد كلمة سر">🎲</button></div>
     ${hint ? `<small class="hint">${hint}</small>` : ''}</div>`;
-const ageSeg = (on, hint = 'مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)') => `<div class="field"><label>بيانات المتسابق</label>
-  <div class="seg"><button type="button" class="${on ? 'on' : ''}" data-age="1">الاسم والعمر</button><button type="button" class="${on ? '' : 'on'}" data-age="0">الاسم فقط</button></div>
+// what is registered for each contestant: the name always, plus the age and/or a phone number
+const regSeg = (age, phone, hint = 'مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)') => `<div class="field"><label>بيانات تسجيل المتسابق</label>
+  <div class="seg seg3 reg-seg"><span class="reg-fixed">✓ الاسم</span><button type="button" class="${age ? 'on' : ''}" data-reg="age">${age ? '✓ ' : ''}العمر</button><button type="button" class="${phone ? 'on' : ''}" data-reg="phone">${phone ? '✓ ' : ''}رقم الهاتف</button></div>
   <small class="hint">${hint}</small></div>`;
+const regLabel = s => ['الاسم', s.askAge && 'العمر', s.askPhone && 'الهاتف'].filter(Boolean).join(' + ');
 // shared clicks inside a form: 🎲 makes a password, the age switch flips, «إلغاء» closes
 function bindFormBits(m, onAge){
   m.addEventListener('click', e => {
     const g = e.target.closest('[data-gen]'); if (g){ m.querySelector('#' + g.dataset.gen).value = genPw(); return; }
-    const a = e.target.closest('[data-age]'); if (!a) return;
-    a.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === a)); onAge(a.dataset.age === '1');
+    const a = e.target.closest('[data-reg]'); if (!a) return;
+    const on = !a.classList.contains('on'); a.classList.toggle('on', on);
+    a.textContent = (on ? '✓ ' : '') + (a.dataset.reg === 'age' ? 'العمر' : 'رقم الهاتف'); onAge(a.dataset.reg, on);
   });
   const x = m.querySelector('[data-x]'); if (x) x.onclick = closeModal;
 }
@@ -2446,7 +2477,7 @@ function renderAdminCountry(c){
     <div class="ad-country">
       <div class="ad-name" style="font-size:20px">🌍 ${esc(c.name)}</div>
       <div class="ad-meta">🏫 ${c.schools.length} مدرسة · 👥 ${n.toLocaleString('ar')} متسابق</div>
-      <div class="ad-meta">${c.hasLogin ? `👤 المشرف: <span dir="ltr">${esc(c.email)}</span>` : 'بلا حساب مشرف بعد — أضفه من «تعديل البلد»'}</div>
+      <div class="ad-meta">${c.hasLogin ? `👤 المشرف: <span dir="ltr">${esc(c.email)}</span>` : 'بدون مشرف — تديره أنت، ويمكن إضافة مشرف من «تعديل البلد»'}</div>
       <div class="ad-two"><button class="btn btn-ghost" id="adCEdit">✏️ تعديل البلد</button><button class="btn btn-gold" id="adCAdd">＋ إضافة مدرسة</button></div>
     </div>
     <h2 class="ad-h ct-h">المدارس <span class="n">${c.schools.length}</span></h2>
@@ -2465,27 +2496,66 @@ function drawSchools(c){
   box.innerHTML = list.map(s => `
     <div class="ad-card ${s.disabled ? 'off' : ''}">
       <div class="ad-main"><div class="ad-name">${esc(s.name)}</div>
-        <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${s.askAge ? 'الاسم والعمر' : 'الاسم فقط'}</div>
+        <div class="ad-meta">👥 ${s.contestants.toLocaleString('ar')} متسابق · ${regLabel(s)}</div>
         <div class="ad-mail" dir="ltr">${esc(s.email)}</div></div>
-      <div class="ad-actions"><button class="btn btn-ghost" data-edit="${s.id}">✏️ تعديل</button></div>
+      <div class="ad-actions ad-three"><button class="btn btn-primary" data-enter="${s.id}">🚪 دخول</button>
+        <button class="btn btn-ghost" data-edit="${s.id}">✏️ تعديل</button>
+        <button class="btn btn-ghost ad-del" data-del="${s.id}">🗑️ حذف</button></div>
     </div>`).join('') || `<div class="empty" style="padding:22px"><b>${nq ? 'لا توجد نتائج' : 'لا توجد مدارس بعد'}</b></div>`;
-  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(c.schools.find(s => s.id === b.dataset.edit)));
+  const find = id => c.schools.find(s => s.id === id);
+  box.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => schoolForm(find(b.dataset.edit)));
+  box.querySelectorAll('[data-enter]').forEach(b => b.onclick = () => openSchool(find(b.dataset.enter)));
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteSchool(c, find(b.dataset.del)));
+}
+// deleting a school removes it with all its contestants and attendance — only after typing its exact name
+function deleteSchool(c, s){
+  const m = openModal(`
+    <div style="font-size:44px;text-align:center;margin-bottom:6px">🗑️</div>
+    <h3>حذف ${esc(s.name)}</h3>
+    <p class="msub" style="color:var(--red);font-weight:800">سيُحذف نهائياً كل ما في هذه المدرسة: ${s.contestants.toLocaleString('ar')} متسابق وكل أيام حضورهم، ولا يمكن استرجاعه.</p>
+    <p class="msub">للتأكيد اكتب اسم المدرسة كما هو:<br><b>${esc(s.name)}</b></p>
+    <form id="dForm" novalidate autocomplete="off">
+      <div class="field"><input class="input" id="dName" placeholder="اسم المدرسة"></div>
+      <div class="err" id="dErr"></div>
+      <div class="actions two"><button class="btn btn-red btn-xl" type="submit" disabled>حذف نهائياً</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  const inp = m.querySelector('#dName'), btn = m.querySelector('[type=submit]');
+  const same = () => inp.value.replace(/\s+/g, ' ').trim() === s.name;
+  inp.addEventListener('input', () => { btn.disabled = !same(); });
+  m.querySelector('[data-x]').onclick = closeModal;
+  setTimeout(() => inp.focus(), 80);
+  m.querySelector('#dForm').addEventListener('submit', async e => {
+    e.preventDefault(); if (!same()) return;
+    btn.disabled = true; m.querySelector('#dErr').textContent = '';
+    try{
+      await api('/api/admin', { method:'POST', body: JSON.stringify({ action:'delete', id: s.id, confirm: inp.value }) });
+      c.schools = c.schools.filter(x => x.id !== s.id);
+      closeModal(); renderAdmin(); toast(`تم حذف ${s.name}`,'ok');
+    }catch(ex){ btn.disabled = false; m.querySelector('#dErr').textContent = adminErr(ex); }
+  });
 }
 
 // new country (supervisor + N schools), or edit a country's supervisor account
 function countryForm(ex){
   const gen = !ex || !ex.hasLogin;          // a country made from an old school gets its supervisor login here
-  let askAge = ex ? ex.askAge !== false : true;
+  const reg = { age: ex ? ex.askAge !== false : true, phone: ex ? !!ex.askPhone : false };
+  // a country may have no supervisor (e.g. a single school): the owner manages it
+  let sup = ex ? ex.hasLogin : true;
   const m = openModal(`
     <h3>${ex ? 'تعديل البلد' : 'بلد جديد'}</h3>
     <p class="msub">${ex ? esc(ex.name) : 'حساب المشرف ثم مدارس البلد — لكل مدرسة بيانات دخول خاصة'}</p>
     <form id="cForm" novalidate autocomplete="off">
       <div class="field"><label>اسم البلد</label><input class="input" id="cName" value="${ex ? esc(ex.name) : ''}" placeholder="مثال: الأردن"></div>
       <div class="fs-h">👤 حساب المشرف على كل المدارس</div>
+      ${ex && ex.hasLogin ? '' : `<div class="seg" id="cSup"><button type="button" class="${sup ? 'on' : ''}" data-sup="1">مع مشرف</button><button type="button" class="${sup ? '' : 'on'}" data-sup="0">بدون مشرف</button></div>
+      <small class="hint" style="display:block;margin:-4px 0 10px">بدون مشرف: مناسب لبلد فيه مدرسة واحدة — تديره أنت من هذه اللوحة</small>`}
+      <div id="cSupF" ${sup ? '' : 'hidden'}>
       <div class="field"><label>بريد الدخول</label><input class="input" id="cEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="supervisor@example.com"></div>
       ${pwField('cPw', 'كلمة السر', ex && ex.hasLogin ? 'تغيير كلمة السر أو البريد يُخرج المشرف ليدخل بالبيانات الجديدة' : '', gen)}
       ${pwField('cEd', 'كلمة سر تعديل يوم سابق', 'لتعديل يوم مضى في أي مدرسة، ولإنهاء التحدي أو إعادته', gen)}
-      ${ageSeg(askAge, ex ? 'الإعداد الافتراضي للمدارس الجديدة في هذا البلد' : 'لكل مدارس البلد — يمكن تغييره لكل مدرسة لاحقاً')}
+      </div>
+      ${regSeg(reg.age, reg.phone, ex ? 'الإعداد الافتراضي للمدارس الجديدة في هذا البلد' : 'لكل مدارس البلد — يمكن تغييره لكل مدرسة على حدة لاحقاً')}
       ${ex ? '' : `<div class="fs-h">🏫 المدارس</div>
       <div class="field"><label>عدد المدارس</label><input class="input" id="cN" type="number" inputmode="numeric" min="1" max="100" value="1" style="max-width:140px"></div>
       <div id="cRows"></div>`}
@@ -2493,7 +2563,10 @@ function countryForm(ex){
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إنشاء البلد والمدارس'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
     </form>`, { wide:true });
-  bindFormBits(m, v => askAge = v);
+  bindFormBits(m, (k, v) => reg[k] = v);
+  const supSeg = m.querySelector('#cSup');
+  if (supSeg) supSeg.onclick = e => { const b = e.target.closest('[data-sup]'); if (!b) return; sup = b.dataset.sup === '1';
+    supSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); m.querySelector('#cSupF').hidden = !sup; };
   // school rows: changing the number keeps what was already typed
   let vals = [];
   const rowsBox = m.querySelector('#cRows');
@@ -2518,9 +2591,9 @@ function countryForm(ex){
   m.querySelector('#cForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#cErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'updateCountry' : 'createCountry', id: ex && ex.id, askAge,
-      name: m.querySelector('#cName').value, email: m.querySelector('#cEmail').value.trim().toLowerCase(),
-      password: m.querySelector('#cPw').value.trim(), editPassword: m.querySelector('#cEd').value.trim() };
+    const body = { action: ex ? 'updateCountry' : 'createCountry', id: ex && ex.id, askAge: reg.age, askPhone: reg.phone, noSupervisor: !sup,
+      name: m.querySelector('#cName').value, email: sup ? m.querySelector('#cEmail').value.trim().toLowerCase() : '',
+      password: sup ? m.querySelector('#cPw').value.trim() : '', editPassword: sup ? m.querySelector('#cEd').value.trim() : '' };
     if (!ex){ keep(); body.schools = vals.map(v => ({ name: v.n, email: v.e.trim().toLowerCase(), password: v.p.trim(), editPassword: v.d.trim() })); }
     btn.disabled = true; err.textContent = '';
     try{
@@ -2528,7 +2601,7 @@ function countryForm(ex){
       if (ex) Object.assign(ex, r.country); else { AD.countries.push(r.country); AD.open = r.country.id; AD.sq = ''; }
       renderAdmin();
       const blocks = [];
-      if (!ex || body.password || body.editPassword || body.email !== ex.email)
+      if (sup && (!ex || body.password || body.editPassword || body.email !== ex.email))
         blocks.push({ title: `${r.country.name} — المشرف`, lines: credLines(body.email, body.password, body.editPassword) });
       if (!ex) r.country.schools.forEach((s, i) => blocks.push({ title: s.name, lines: credLines(s.email, body.schools[i].password, body.schools[i].editPassword) }));
       if (blocks.length) showCreds(ex ? 'تم الحفظ' : `تم إنشاء ${r.country.name} — ${r.country.schools.length} مدرسة`, blocks);
@@ -2538,7 +2611,7 @@ function countryForm(ex){
 }
 // new school inside a country (country), or edit a school (ex): passwords left empty stay unchanged
 function schoolForm(ex, country){
-  let askAge = ex ? ex.askAge !== false : country.askAge !== false;
+  const reg = ex ? { age: ex.askAge !== false, phone: !!ex.askPhone } : { age: country.askAge !== false, phone: !!country.askPhone };
   const m = openModal(`
     <h3>${ex ? 'تعديل بيانات المدرسة' : 'مدرسة جديدة'}</h3>
     <p class="msub">${ex ? esc(ex.name) : 'في ' + esc(country.name)}</p>
@@ -2547,17 +2620,17 @@ function schoolForm(ex, country){
       <div class="field"><label>بريد الدخول</label><input class="input" id="sEmail" type="email" dir="ltr" value="${ex ? esc(ex.email) : ''}" placeholder="school@example.com"></div>
       ${pwField('sPw', 'كلمة السر', ex ? 'تغيير كلمة السر أو البريد يُخرج أجهزة المدرسة لتدخل بالبيانات الجديدة' : '', !ex)}
       ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل يوم مضى، وعند إنهاء المسابقة أو إعادتها', !ex)}
-      ${ageSeg(askAge)}
+      ${regSeg(reg.age, reg.phone, 'خاص بهذه المدرسة — مع العمر يُقسَّم المتسابقون إلى فئات، ومع الهاتف يُطلب رقم لكل متسابق')}
       <div class="err" id="sErr"></div>
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إضافة المدرسة'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
     </form>`, { wide:true });
-  bindFormBits(m, v => askAge = v);
+  bindFormBits(m, (k, v) => reg[k] = v);
   if (!ex) setTimeout(() => m.querySelector('#sName').focus(), 80);
   m.querySelector('#sForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'update' : 'addSchool', id: ex && ex.id, cid: country && country.id, askAge,
+    const body = { action: ex ? 'update' : 'addSchool', id: ex && ex.id, cid: country && country.id, askAge: reg.age, askPhone: reg.phone,
       name: m.querySelector('#sName').value, email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
     btn.disabled = true; err.textContent = '';
@@ -2781,9 +2854,11 @@ function countryDays(L){
 }
 
 // enter a school: exactly the school's own screens; the bar on top leads back
-function enterSchool(id){
-  const s = (CT.schools || []).find(x => x.id === id); if (!s) return;
-  ACT = s.id; ACT_NAME = s.name; setAgeMode(s.askAge);
+function enterSchool(id){ openSchool((CT.schools || []).find(x => x.id === id)); }
+// the supervisor or the owner works inside a school to help with the follow-up
+function openSchool(s){
+  if (!s) return;
+  ACT = s.id; ACT_NAME = s.name; setAgeMode(s.askAge, s.askPhone);
   UI.day = null; UI.tab = 'attendance'; UI.limit = PAGE; UI.rmode = 'school'; UI.q = ''; UI.tq = '';
   loadSchool(); showApp(); window.scrollTo({top:0}); flush(); pull();
 }
@@ -2796,7 +2871,7 @@ async function leaveSchool(){
       if (!ok) return;
     }
   }
-  showCountry();
+  if (isAdmin()) showAdmin(); else showCountry();
 }
 $('#asAdminBack').onclick = () => leaveSchool();
 

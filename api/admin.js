@@ -2,15 +2,15 @@ import { session, json, hashPw, SCHOOLS, EMAILS, COUNTRIES, schoolKeys } from '.
 import { pipeline, writeBatchCmd } from '../lib/db.js';
 import { randomBytes } from 'node:crypto';
 
-/* Owner only: countries (each with a supervisor account) and their schools.
+/* Owner only: countries (with a supervisor account, or none) and their schools.
    Nothing here deletes data except the explicit "delete school" action (which needs the exact name). */
 const isAdmin = (req) => { const s = session(req); return s && s.role === 'admin'; };
 const isEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
 const clean = (s, max = 80) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const pw6 = (v) => String(v || '').trim().length >= 6;
-const pubSchool = (r, count) => ({ id: r.id, cid: r.cid || null, name: r.name, email: r.email, askAge: r.askAge !== false,
+const pubSchool = (r, count) => ({ id: r.id, cid: r.cid || null, name: r.name, email: r.email, askAge: r.askAge !== false, askPhone: !!r.askPhone,
   disabled: !!r.disabled, createdAt: r.createdAt, contestants: count ?? 0 });
-const pubCountry = (c) => ({ id: c.id, name: c.name, email: c.email || '', hasLogin: !!c.pw, askAge: c.askAge !== false,
+const pubCountry = (c) => ({ id: c.id, name: c.name, email: c.email || '', hasLogin: !!c.pw, askAge: c.askAge !== false, askPhone: !!c.askPhone,
   disabled: !!c.disabled, createdAt: c.createdAt });
 const newId = () => randomBytes(6).toString('hex');
 
@@ -81,8 +81,12 @@ async function emailsFree(list, exceptId) {
   return taken < 0 ? null : list[taken];
 }
 
+// a country without a supervisor (e.g. one school) has only a name: the owner manages it
+const nameOnly = (b) => { const name = clean(b.name); return name.length < 2 ? { error: 'bad_name' } : { name, email: '' }; };
+
 async function createCountry(b) {
-  const c = account(b, true);
+  const noSup = b.noSupervisor === true;
+  const c = noSup ? nameOnly(b) : account(b, true);
   if (c.error) return json(c, 400);
   const list = Array.isArray(b.schools) ? b.schools : [];
   if (!list.length || list.length > 100) return json({ error: 'bad_schools' }, 400);
@@ -92,20 +96,21 @@ async function createCountry(b) {
     if (s.error) return json(s, 400);
     schools.push({ ...s, password: String(list[i].password).trim(), editPassword: String(list[i].editPassword).trim() });
   }
-  const emails = [c.email, ...schools.map((s) => s.email)];
+  const emails = [...(noSup ? [] : [c.email]), ...schools.map((s) => s.email)];
   const dup = emails.find((e, i) => emails.indexOf(e) !== i);
   if (dup) return json({ error: 'email_repeated', email: dup }, 400);
   const taken = await emailsFree(emails);
   if (taken) return json({ error: 'email_taken', email: taken }, 409);
 
-  const askAge = b.askAge !== false, now = Date.now();
-  const crec = { id: newId(), ...c, pw: hashPw(String(b.password).trim()), ed: hashPw(String(b.editPassword).trim()),
-    rev: 1, askAge, disabled: false, createdAt: now };
-  const cmds = [['HSET', COUNTRIES, crec.id, JSON.stringify(crec)], ['HSET', EMAILS, crec.email, 'c:' + crec.id]];
+  const askAge = b.askAge !== false, askPhone = b.askPhone === true, now = Date.now();
+  const crec = { id: newId(), ...c, pw: noSup ? '' : hashPw(String(b.password).trim()), ed: noSup ? '' : hashPw(String(b.editPassword).trim()),
+    rev: 1, askAge, askPhone, disabled: false, createdAt: now };
+  const cmds = [['HSET', COUNTRIES, crec.id, JSON.stringify(crec)]];
+  if (!noSup) cmds.push(['HSET', EMAILS, crec.email, 'c:' + crec.id]);
   const out = [];
   schools.forEach((s, i) => {
     const rec = { id: newId(), cid: crec.id, name: s.name, email: s.email, tz: 'Asia/Jerusalem', pw: hashPw(s.password),
-      ed: hashPw(s.editPassword), askAge, rev: 1, disabled: false, createdAt: now + i };
+      ed: hashPw(s.editPassword), askAge, askPhone, rev: 1, disabled: false, createdAt: now + i };
     cmds.push(['HSET', SCHOOLS, rec.id, JSON.stringify(rec)], ['HSET', EMAILS, rec.email, rec.id]);
     out.push(pubSchool(rec, 0));
   });
@@ -117,7 +122,16 @@ async function updateCountry(b) {
   const [raw] = await pipeline([['HGET', COUNTRIES, String(b.id || '')]]);
   if (!raw) return json({ error: 'not_found' }, 404);
   const crec = JSON.parse(raw);
-  // a country made from an old school has no supervisor login yet: setting one needs both passwords
+  const reg = () => { if (typeof b.askAge === 'boolean') crec.askAge = b.askAge; if (typeof b.askPhone === 'boolean') crec.askPhone = b.askPhone; };
+  // still without a supervisor: only the name and the defaults for new schools change
+  if (!crec.pw && (b.noSupervisor === true || !String(b.email || '').trim())) {
+    const n = nameOnly(b);
+    if (n.error) return json(n, 400);
+    crec.name = n.name; reg(); delete crec.legacy;
+    await pipeline([['HSET', COUNTRIES, crec.id, JSON.stringify(crec)]]);
+    return json({ ok: true, country: pubCountry(crec) });
+  }
+  // a country without a supervisor gets one here: setting it needs both passwords
   const c = account(b, !crec.pw);
   if (c.error) return json(c, 400);
   const cmds = [];
@@ -132,7 +146,7 @@ async function updateCountry(b) {
   crec.name = c.name; crec.email = c.email;
   if (pw6(b.password)) { crec.pw = hashPw(String(b.password).trim()); logout = true; }
   if (pw6(b.editPassword)) crec.ed = hashPw(String(b.editPassword).trim());
-  if (typeof b.askAge === 'boolean') crec.askAge = b.askAge;   // default for new schools of this country
+  reg();   // defaults for new schools of this country
   delete crec.legacy;
   if (logout) crec.rev = (Number(crec.rev) || 0) + 1;      // signs the supervisor's devices out
   cmds.push(['HSET', COUNTRIES, crec.id, JSON.stringify(crec)]);
@@ -149,6 +163,7 @@ async function addSchool(b) {
   if (await emailsFree([s.email])) return json({ error: 'email_taken', email: s.email }, 409);
   const rec = { id: newId(), cid: crec.id, ...s, tz: 'Asia/Jerusalem', pw: hashPw(String(b.password).trim()),
     ed: hashPw(String(b.editPassword).trim()), askAge: typeof b.askAge === 'boolean' ? b.askAge : crec.askAge !== false,
+    askPhone: typeof b.askPhone === 'boolean' ? b.askPhone : !!crec.askPhone,
     rev: 1, disabled: false, createdAt: Date.now() };
   await pipeline([['HSET', SCHOOLS, rec.id, JSON.stringify(rec)], ['HSET', EMAILS, rec.email, rec.id]]);
   return json({ ok: true, school: pubSchool(rec, 0) });
@@ -169,9 +184,11 @@ async function updateSchool(b) {
     logout = true;
   }
   // name / age-mode changes reach the school's phones on their next sync (no logout)
-  const notify = v.name !== rec.name || (typeof b.askAge === 'boolean' && b.askAge !== (rec.askAge !== false));
+  const notify = v.name !== rec.name || (typeof b.askAge === 'boolean' && b.askAge !== (rec.askAge !== false))
+    || (typeof b.askPhone === 'boolean' && b.askPhone !== !!rec.askPhone);
   rec.name = v.name; rec.email = v.email;
   if (typeof b.askAge === 'boolean') rec.askAge = b.askAge;
+  if (typeof b.askPhone === 'boolean') rec.askPhone = b.askPhone;
   if (pw6(b.password)) { rec.pw = hashPw(String(b.password).trim()); logout = true; }
   if (pw6(b.editPassword)) rec.ed = hashPw(String(b.editPassword).trim());
   if (typeof b.disabled === 'boolean' && b.disabled !== !!rec.disabled) { rec.disabled = b.disabled; logout = true; }

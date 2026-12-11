@@ -71,7 +71,7 @@ async function compute(cid, maxAgeMs) {
       students.push([c.name, c.age ?? null, i, p, ab, id]);
       count++;
     }
-    outSchools.push({ id: r.id, name: r.name, askAge: r.askAge !== false, contestants: count, presentToday, ...st });
+    outSchools.push({ id: r.id, name: r.name, askAge: r.askAge !== false, askPhone: !!r.askPhone, contestants: count, presentToday, ...st });
   });
   // ranking: most days present first; equal days share the same rank
   students.sort((x, y) => y[3] - x[3]);
@@ -113,7 +113,7 @@ export async function GET(req) {
       const schools = await countrySchools(who.cid);
       const res = schools.length ? await pipeline(schools.flatMap((r) => { const k = schoolKeys(r.id); return [['HLEN', k.c], ['HGETALL', k.m]]; })) : [];
       const now = Date.now();
-      return json({ schools: schools.map((r, i) => ({ id: r.id, name: r.name, askAge: r.askAge !== false, contestants: res[i * 2] || 0,
+      return json({ schools: schools.map((r, i) => ({ id: r.id, name: r.name, askAge: r.askAge !== false, askPhone: !!r.askPhone, contestants: res[i * 2] || 0,
         ...schoolDay(parseHash(res[i * 2 + 1]), r.tz || 'Asia/Jerusalem', now) })) });
     }
 

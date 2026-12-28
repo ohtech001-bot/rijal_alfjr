@@ -544,6 +544,8 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
 .scard .no small{position:absolute;top:calc(2.2*var(--u));right:calc(3.4*var(--u));font-size:calc(3.8*var(--u));font-weight:700;color:#ffdf94;white-space:nowrap}
 .scard .no b{position:absolute;top:calc(.8*var(--u));left:0;width:calc(27*var(--u));font-size:calc(6.2*var(--u));font-weight:900;color:#fff}
 .card-out{position:fixed;left:-20000px;top:0}
+.sheet-prev{display:grid;gap:12px}
+.sheet-prev canvas{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 10px 28px rgba(8,57,42,.2),0 0 0 1px var(--line)}
 .card-prev{display:flex;justify-content:center;margin:12px 0 4px}
 .card-prev .scard{--u:min(2.9px,calc((100vw - 76px)/100));border-radius:12px;box-shadow:0 12px 34px rgba(8,57,42,.22),0 0 0 1px var(--line)}
 .ad-files{margin:0 0 14px}
@@ -1342,6 +1344,7 @@ function markDialog(id){
     if (a.dataset.a === 'edit') contestantForm(c);
     else if (a.dataset.a === 'del') deleteContestant(c);
     else if (a.dataset.a === 'card') cardDialog(id);
+    else if (a.dataset.a === 'sheet') sheetDialog(id);
   });
   if (!started()){
     const m0 = openModal(`<div class="big-avatar av-${k}">${esc(initial(c.name))}</div><h3>${esc(c.name)}</h3>
@@ -1751,7 +1754,7 @@ function trackDialog(id){
     ${started() ? `<p class="edit-hint">${fillActive() ? `📝 فترة الإدخال: اضغط على أيام 1–${S.fillDay} مرة للحضور ومرة للإلغاء` : '✏️ اضغط على أي يوم لتعديل حضوره'}</p>` : ''}
     <div class="legend"><span><i style="background:var(--green)"></i>حاضر</span><span><i style="background:var(--red-bg);border:1.5px solid #f5c6c6"></i>غائب</span>
       <span><i style="background:var(--amber-bg);border:1.5px solid #f3d48f"></i>اليوم (لم يُسجّل)</span><span><i style="background:var(--surface-2);border:1.5px solid var(--line)"></i>قادم</span></div>
-    ${ASK_QR ? '<div class="actions"><button class="btn btn-gold" data-a="card">🖨️ بطاقة الطالب QR</button></div>' : ''}
+    ${ASK_QR ? '<div class="actions"><button class="btn btn-gold" data-a="sheet">🕌 ورقة الحضور والأختام</button><button class="btn btn-ghost" data-a="card">🪪 بطاقة الطالب QR</button></div>' : ''}
     <div class="actions two">
       <button class="btn btn-ghost" data-a="edit">✏️ تعديل</button>
       <button class="btn btn-ghost" data-a="del" style="color:var(--red)">🗑️ حذف</button>
@@ -1773,6 +1776,7 @@ function trackDialog(id){
     else if (b.dataset.a === 'edit') contestantForm(c);
     else if (b.dataset.a === 'del') deleteContestant(c);
     else if (b.dataset.a === 'card') cardDialog(id);
+    else if (b.dataset.a === 'sheet') sheetDialog(id);
   });
 }
 // Correct one day's attendance for one contestant (forgotten or mistaken entry).
@@ -1816,7 +1820,7 @@ async function deleteContestant(c){
   commit({ t:'del', id: c.id }); render(); toast(`تم حذف ${c.name.split(' ')[0]}`);
 }
 // small edit/delete links shown at the bottom of the attendance dialog
-const manageLinks = () => (ASK_QR ? `<button type="button" class="btn btn-ghost btn-block card-btn" data-a="card">🖨️ بطاقة الطالب QR</button>` : '')
+const manageLinks = () => (ASK_QR ? `<button type="button" class="btn btn-ghost btn-block card-btn" data-a="sheet">🕌 ورقة الحضور والأختام</button><button type="button" class="btn btn-ghost btn-block card-btn" data-a="card">🪪 بطاقة الطالب QR</button>` : '')
   + `<div class="manage"><button type="button" data-a="edit">✏️ تعديل البيانات</button><span></span>
   <button type="button" data-a="del" class="danger">🗑️ حذف المتسابق</button></div>`;
 
@@ -2178,7 +2182,7 @@ $('#menuBtn').onclick = () => {
   items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
   items.push(['roll','🙋','تسجيل حضور جماعي','']);
   items.push(['review','📝',`الأسماء للمراجعة${S.review.length ? ` <span class="mi-n">${S.review.length}</span>` : ''}`,'']);
-  if (ASK_QR) items.push(['cards','🪪','بطاقات الطلاب QR (PDF للمطبعة)',''], ['sheets','🕌','أوراق الحضور A4 لكل الطلاب (PDF)','']);
+  if (ASK_QR) items.push(['sheets','🕌','أوراق الحضور والأختام لكل الطلاب (PDF)',''], ['cards','🪪','بطاقات الطلاب QR (PDF للمطبعة)','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['excel','📊','تنزيل النتائج Excel','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
@@ -2585,18 +2589,31 @@ const cardHtml = (school, c) => {
     <div class="qb">${c ? `<img src="${qrImg(c.id)}" alt="رمز QR">` : ''}</div>
     <div class="no"><small>الرقم التسلسلي</small>${c ? `<b data-num="${c.id}">${c.no || '…'}</b>` : ''}</div></div>`;
 };
-const cardOf = c => ({ id:c.id, name:c.name, no:numOf(c) });
+const cardOf = c => ({ id:c.id, name:c.name, no:numOf(c), att:S.att[c.id] || '' });
+const cardGroup = list => [{ school:ACT_NAME, days:totalDays(), list:list.map(cardOf) }];
 const PX = 12;   // 12 dots per mm ≈ 300 dpi
+/* Places a picture. One alias = stored once in the file, however many times it is placed. The library looks through all
+   the pictures of the file at every placing, which is slow with thousands of names; so after the first time a repeated
+   picture is placed by its own number. pic = the picture, or a function that makes it (called only the first time). */
+function place(pdf, pic, type, x, y, w, h, alias){
+  const seen = pdf.placed = pdf.placed || new Map(), I = pdf.internal;
+  if (!seen.has(alias)){ pdf.addImage(typeof pic === 'function' ? pic() : pic, type, x, y, w, h, alias); seen.set(alias, null); return; }
+  if (seen.get(alias) === null) seen.set(alias, Object.values(I.collections.addImage_images).find(m => m.alias === alias).index);
+  const k = I.scaleFactor, n = v => (v * k).toFixed(3);
+  I.write(`q ${n(w)} 0 0 ${n(h)} ${n(x)} ${n(I.pageSize.getHeight() - y - h)} cm /I${seen.get(alias)} Do Q`);
+}
 // text written by the browser (correct Arabic letters), then placed as a small picture in the middle of the box
 function putText(pdf, lines, mm, box, x, y, { bg, ink, weight = 900 }, alias){
   const cv = penCtx.canvas, g = penCtx, lh = mm * 1.22, font = `${weight} ${mm * PX}px Tajawal, sans-serif`;
   g.font = font;
   const w = Math.min(box.w, Math.max(...lines.map(l => g.measureText(l).width)) / PX + 2), h = lh * lines.length;
-  cv.width = Math.ceil(w * PX); cv.height = Math.ceil(h * PX);
-  g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
-  g.font = font; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0600-\u06FF]/.test(lines.join('')) ? 'rtl' : 'ltr';
-  lines.forEach((l, j) => g.fillText(l, cv.width / 2, (j + .54) * lh * PX, box.w * PX));
-  pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', x + box.x + (box.w - w) / 2, y + box.y + (box.h - h) / 2, w, h, alias);
+  place(pdf, () => {
+    cv.width = Math.ceil(w * PX); cv.height = Math.ceil(h * PX);
+    g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+    g.font = font; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0600-\u06FF]/.test(lines.join('')) ? 'rtl' : 'ltr';
+    lines.forEach((l, j) => g.fillText(l, cv.width / 2, (j + .54) * lh * PX, box.w * PX));
+    return cv.toDataURL('image/jpeg', .9);
+  }, 'JPEG', x + box.x + (box.w - w) / 2, y + box.y + (box.h - h) / 2, w, h, alias);
 }
 // the student's name, code and number on a card or a sheet (L = CARD or SHEET) whose corner is at x, y
 function putStudent(pdf, L, c, x, y, alias){
@@ -2613,11 +2630,134 @@ function putStudent(pdf, L, c, x, y, alias){
   pdf.setFont('helvetica', 'bold'); pdf.setFontSize(L.no.pt); pdf.setTextColor(255);
   pdf.text(String(c.no), x + L.no.x, y + L.no.y, { align:'center', baseline:'middle' });
 }
-// groups = [{ school, list:[{ id, name, no }] }]
+/* ---- Attendance sheet: a box for each day of the competition, and a stamp in the box of each day attended.
+   The stamps are read from the attendance itself, so they always match it and nothing new is stored. ---- */
+// up to 35 days fit on one sheet; more are divided, 30 on each sheet and the rest on the last (40 = 30 + 10)
+function sheetParts(days){
+  const out = [];
+  for (let a = 1, left = days; left > 0; ){ const n = left > 35 ? 30 : left; out.push({ a, n }); a += n; left -= n; }
+  return out;
+}
+const sheetsN = n => n === 1 ? 'ورقة واحدة' : n === 2 ? 'ورقتان' : `${n} ${n <= 10 ? 'أوراق' : 'ورقة'}`;
+// places (mm) of n boxes on the sheet: the arrangement with the biggest boxes and full rows; day 1 at the top right
+const BOX_H = 1.445;   // height of a box when its width is 1
+function sheetCells(n, many){
+  const X = 13, W = 184, Y = many ? 78.5 : 73, H = 249.4 - Y; let best = null;
+  for (let cols = 1; cols <= 7; cols++){
+    const rows = Math.ceil(n / cols), w = Math.min(34, (W - 2.8 * (cols - 1)) / cols, (H - 1.9 * (rows - 1)) / rows / BOX_H);
+    const score = w * (n % cols ? 1 : 1.06);
+    if (!best || score > best.score) best = { cols, rows, w, score };
+  }
+  const { cols, rows, w } = best, h = w * BOX_H;
+  const gx = cols > 1 ? Math.min(9, (W - cols * w) / (cols - 1)) : 0, gy = rows > 1 ? Math.min(9, (H - rows * h) / (rows - 1)) : 0;
+  const top = Y + (H - rows * h - gy * (rows - 1)) / 2;
+  return Array.from({ length:n }, (_, i) => {
+    const r = Math.floor(i / cols), inRow = r === rows - 1 ? n - r * cols : cols, wide = inRow * w + gx * (inRow - 1);
+    return { x:X + (W + wide) / 2 - w - (i % cols) * (w + gx), y:top + r * (h + gy), w };
+  });
+}
+const boxPath = () => { const p = new Path2D(), L = [[45,6.5,34,10,23,14], [17,12.5,10.5,15,9.5,22], [4.5,23.5,0,29,0,37]];
+  p.moveTo(50, 0); L.forEach(c => p.bezierCurveTo(...c)); p.lineTo(0, 133); p.quadraticCurveTo(0, 144.5, 11.5, 144.5); p.lineTo(88.5, 144.5); p.quadraticCurveTo(100, 144.5, 100, 133); p.lineTo(100, 37);
+  p.bezierCurveTo(100, 29, 95.5, 23.5, 90.5, 22); p.bezierCurveTo(89.5, 15, 83, 12.5, 77, 14); p.bezierCurveTo(66, 10, 55, 6.5, 50, 0); p.closePath(); return p; };
+// a dome with its crescent, 52 wide and 63 high, its top middle at 0,0
+function domePath(){
+  const p = new Path2D();
+  p.moveTo(4, 1); p.bezierCurveTo(-3, 1, -9.5, 5, -9.5, 11); p.bezierCurveTo(-9.5, 18, -3, 22, 2.5, 21); p.bezierCurveTo(6, 20.5, 9, 18.5, 10, 16.5); p.bezierCurveTo(5, 18, -2, 16, -2.5, 10); p.bezierCurveTo(-2.8, 5.5, 0, 2.5, 4, 1);
+  p.rect(-.8, 21, 1.6, 12);
+  p.moveTo(0, 31); p.bezierCurveTo(4, 38, 26, 41, 26, 54); p.bezierCurveTo(26, 57.5, 25.4, 60, 24.6, 62); p.lineTo(-24.6, 62); p.bezierCurveTo(-25.4, 60, -26, 57.5, -26, 54); p.bezierCurveTo(-26, 41, -4, 38, 0, 31); p.closePath();
+  return p;
+}
+function drawBox(g, { x, y, w }, day){
+  g.save(); g.translate(x, y); g.scale(w / 100, w / 100);
+  const path = boxPath(), gold = g.createLinearGradient(0, 0, 100, 144);
+  [[0, '#f3c44c'], [.3, '#c98a17'], [.5, '#f7d672'], [.75, '#b97a12'], [1, '#e9b53a']].forEach(([k, c]) => gold.addColorStop(k, c));
+  g.fillStyle = '#fffefb'; g.fill(path); g.strokeStyle = gold; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke(path);
+  g.save(); g.translate(5.8, 6.6); g.scale(.884, .908); g.fillStyle = '#fdf9f6'; g.fill(path); g.strokeStyle = '#0c1a33'; g.lineWidth = 3; g.stroke(path); g.restore();
+  const grey = g.createLinearGradient(0, 24, 0, 86); grey.addColorStop(0, '#c9c4c1'); grey.addColorStop(1, '#ebe6e3');
+  g.save(); g.translate(50, 25); g.scale(.88, .88); g.fillStyle = grey; g.fill(domePath()); g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.direction = 'rtl'; g.font = '700 11px Tajawal, sans-serif'; g.fillStyle = '#9a6a14'; g.fillText('اليوم', 50, 101);
+  g.direction = 'ltr'; g.font = '900 24px Tajawal, sans-serif'; g.fillStyle = '#0c2340'; g.fillText(day, 50, 121);
+  g.restore();
+}
+// the stamp: a square picture, placed over the dome of the box
+const STAMP = { x:6, y:8.5, w:88 };   // in hundredths of the box's width
+let stampCv = null;
+function stampPic(){
+  if (stampCv) return stampCv;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), ink = '#0d7a49';
+  cv.width = cv.height = 400; g.scale(4, 4); g.translate(50, 50); g.rotate(-.21); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
+  const ring = (r, lw) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.lineWidth = lw; g.strokeStyle = ink; g.stroke(); };
+  g.beginPath(); g.arc(0, 0, 42, 0, 7); g.fillStyle = 'rgba(250,255,252,.95)'; g.fill();
+  ring(40.5, 3.4); ring(35, 1.2);
+  g.fillStyle = ink; g.save(); g.translate(0, -31.5); g.scale(.3, .3); g.fill(domePath()); g.restore();
+  g.fillRect(-46, -11.5, 92, 24); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(-43.6, -9.1, 87.2, 19.2);
+  g.fillStyle = '#fff'; g.font = '900 20px Tajawal, sans-serif'; g.fillText('حضر', 0, 2);
+  g.beginPath(); g.moveTo(-8, 23); g.lineTo(-2, 29); g.lineTo(9, 17.5); g.strokeStyle = ink; g.lineWidth = 4.6; g.lineCap = g.lineJoin = 'round'; g.stroke();
+  return stampCv = cv;
+}
+let sheetImg = null;
+async function sheetReady(){   // the design, the letters and the code maker
+  await Promise.all([loadScript(QRGEN_LIB), document.fonts.load('900 40px Tajawal', 'اسم'), document.fonts.load('700 40px Tajawal', 'اسم')]);
+  if (!sheetImg){ const im = new Image(); im.src = '/icons/sheet.jpg?v=2'; await im.decode(); sheetImg = im; }
+}
+// one sheet of the competition with its boxes still empty (the same for all the students), px dots per mm
+function sheetBack(days, k, px){
+  const parts = sheetParts(days), { a, n } = parts[k], cells = sheetCells(n, parts.length > 1);
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = 210 * px; cv.height = 297 * px;
+  g.imageSmoothingQuality = 'high'; g.scale(px, px); g.drawImage(sheetImg, 0, 0, 210, 297);
+  if (parts.length > 1){
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; g.font = '700 4.3px Tajawal, sans-serif'; g.fillStyle = '#9a6a14';
+    g.fillText(`الورقة ${k + 1} من ${parts.length}  ·  ${n > 1 ? `الأيام ${a} إلى ${a + n - 1}` : `اليوم ${a}`}`, 105, 74.6);
+  }
+  cells.forEach((c, i) => drawBox(g, c, a + i));
+  return { cv, g, a, cells };
+}
+// calls put(x, y, width) for each day attended on this sheet
+const eachStamp = (b, att, put) => b.cells.forEach((c, i) => { if (att[b.a + i - 1] === '1') put(c.x + STAMP.x * c.w / 100, c.y + STAMP.y * c.w / 100, STAMP.w * c.w / 100); });
+// the whole sheet on the screen (in the PDF the name, code and number are drawn by putSheet, sharp at any size)
+function sheetView(school, days, k, c){
+  const b = sheetBack(days, k, 5), { g } = b, { panel:P, pill:N } = SHEET;
+  eachStamp(b, c.att, (x, y, w) => g.drawImage(stampPic(), x, y, w, w));
+  const rr = (q, r) => { g.beginPath(); g.roundRect ? g.roundRect(q.x, q.y, q.w, q.h, r) : g.rect(q.x, q.y, q.w, q.h); };
+  const text = (t, q, mm, ink, weight = 700, y = q.y + q.h / 2) => { g.font = `${weight} ${mm}px Tajawal, sans-serif`; g.fillStyle = ink; g.direction = /[\u0600-\u06FF]/.test(t) ? 'rtl' : 'ltr'; g.fillText(t, q.x + q.w / 2, y + mm * .04, q.w); };
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  rr(P, 5); g.fillStyle = SHEET.bg; g.fill(); g.strokeStyle = '#c8922a'; g.lineWidth = .6; g.stroke();
+  rr(N, 3.9); g.fillStyle = SHEET.ink; g.fill();
+  text('اسم المشارك', SHEET.label, 3.5, '#9a6a14'); text('الرقم التسلسلي', SHEET.noLabel, 3.7, '#f7d98a');
+  text(school, SHEET.school, byLen(school, [[26, 3.6], [40, 3]], 2.5), '#5d6b7c');
+  const f = fitName(c.name, SHEET.name), lh = f.mm * 1.22, mid = SHEET.name.y + SHEET.name.h / 2;
+  f.lines.forEach((l, j) => text(l, SHEET.name, f.mm, SHEET.ink, 900, mid + (j - (f.lines.length - 1) / 2) * lh));
+  const q = qrGrid(c.id), n = q.getModuleCount(), u = SHEET.qr.w / n; g.fillStyle = '#000'; g.beginPath();   // one shape: no seams between the squares
+  for (let r = 0; r < n; r++) for (let m = 0; m < n; m++) if (q.isDark(r, m)) g.rect(SHEET.qr.x + m * u, SHEET.qr.y + r * u, u + .04, u + .04);
+  g.fill();
+  g.font = `bold ${SHEET.no.pt * .353}px Arial, sans-serif`; g.fillStyle = '#fff'; g.direction = 'ltr'; g.fillText(c.no, SHEET.no.x, SHEET.no.y);
+  return b.cv;
+}
+const picBytes = async (cv, type, q) => new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, type, q))).arrayBuffer());
+// all the sheets of one student in the PDF. store = pictures shared by the students, each kept once in the file
+async function putSheet(pdf, store, grp, gi, c, alias){
+  const { panel:P, pill:N, label, noLabel, school } = SHEET;
+  for (const k of sheetParts(grp.days).keys()){
+    const key = `sheet${grp.days}-${k}`;
+    if (!store[key]){ const { cv, a, cells } = sheetBack(grp.days, k, 10); store[key] = { a, cells, pic:await picBytes(cv, 'image/jpeg', .9) }; cv.width = 0; }
+    store.stamp = store.stamp || await picBytes(stampPic(), 'image/png');
+    if (store.pages) pdf.addPage(); store.pages = (store.pages || 0) + 1;
+    place(pdf, store[key].pic, 'JPEG', 0, 0, SHEET.w, SHEET.h, key);
+    eachStamp(store[key], c.att, (x, y, w) => place(pdf, store.stamp, 'PNG', x, y, w, w, 'stamp'));
+    pdf.setFillColor(SHEET.bg); pdf.setDrawColor('#c8922a'); pdf.setLineWidth(.6); pdf.roundedRect(P.x, P.y, P.w, P.h, 5, 5, 'FD');
+    pdf.setFillColor(SHEET.ink); pdf.roundedRect(N.x, N.y, N.w, N.h, 3.9, 3.9, 'F');
+    putText(pdf, ['اسم المشارك'], 3.5, label, 0, 0, { bg:SHEET.bg, ink:'#9a6a14', weight:700 }, 'lb');
+    putText(pdf, ['الرقم التسلسلي'], 3.7, noLabel, 0, 0, { bg:SHEET.ink, ink:'#f7d98a', weight:700 }, 'nl');
+    putText(pdf, [grp.school], byLen(grp.school, [[26, 3.6], [40, 3]], 2.5), school, 0, 0, { bg:SHEET.bg, ink:'#5d6b7c', weight:700 }, 'sc' + gi);
+    putStudent(pdf, SHEET, c, 0, 0, alias);
+  }
+}
+// groups = [{ school, days, list:[{ id, name, no, att }] }]   (days and att are used by the sheets only)
 // kind 'one'   = one card alone, the page is the card itself
 //      'cards' = A4 upright with four cards, two by two (the first one at the top right), sharing the cutting lines
 //                between them; each school starts on a new sheet
-//      'sheet' = the A4 attendance sheet, one page for each student
+//      'sheet' = the A4 attendance sheet: one page for each student, or more when the days are many
 async function cardsPdf(groups, label, file, kind = 'cards'){
   if (pdfBusy) return;
   const total = groups.reduce((a, g) => a + g.list.length, 0); if (!total) return;
@@ -2628,11 +2768,8 @@ async function cardsPdf(groups, label, file, kind = 'cards'){
     await Promise.all([pdfLibs(), loadScript(QRGEN_LIB), document.fonts.load('900 40px Tajawal', 'اسم')]);
     document.body.appendChild(box);
     const pdf = new window.jspdf.jsPDF({ unit:'mm', format: single ? [CARD.w, CARD.h] : 'a4', orientation:'portrait', compress:true });
-    let done = 0, base;
-    if (sheet){
-      const r = await fetch('/icons/sheet.jpg?v=1'); if (!r.ok) throw new Error('sheet ' + r.status);
-      base = new Uint8Array(await r.arrayBuffer());
-    }
+    const store = {}; let done = 0, base;
+    if (sheet) await sheetReady();
     for (const [gi, grp] of groups.entries()){
       if (!grp.list.length) continue;
       if (!sheet){
@@ -2642,17 +2779,8 @@ async function cardsPdf(groups, label, file, kind = 'cards'){
         base = new Uint8Array(await (await new Promise(ok => back.toBlob(ok, 'image/jpeg', .93))).arrayBuffer());
       }
       for (const [i, c] of grp.list.entries()){
-        if (sheet){
-          if (done) pdf.addPage();
-          const { panel:P, pill:N, label, noLabel, school } = SHEET;
-          pdf.addImage(base, 'JPEG', 0, 0, SHEET.w, SHEET.h, 'sheet');      // same alias = stored once
-          pdf.setFillColor(SHEET.bg); pdf.setDrawColor('#c8922a'); pdf.setLineWidth(.6); pdf.roundedRect(P.x, P.y, P.w, P.h, 5, 5, 'FD');
-          pdf.setFillColor(SHEET.ink); pdf.roundedRect(N.x, N.y, N.w, N.h, 3.9, 3.9, 'F');
-          putText(pdf, ['اسم المشارك'], 3.5, label, 0, 0, { bg:SHEET.bg, ink:'#9a6a14', weight:700 }, 'lb');
-          putText(pdf, ['الرقم التسلسلي'], 3.7, noLabel, 0, 0, { bg:SHEET.ink, ink:'#f7d98a', weight:700 }, 'nl');
-          putText(pdf, [grp.school], byLen(grp.school, [[26, 3.6], [40, 3]], 2.5), school, 0, 0, { bg:SHEET.bg, ink:'#5d6b7c', weight:700 }, 'sc' + gi);
-          putStudent(pdf, SHEET, c, 0, 0, 'n' + done);
-        } else {
+        if (sheet) await putSheet(pdf, store, grp, gi, c, 'n' + done);
+        else {
         const k4 = i % 4, X = 5, Y = 28.5;                      // X, Y = the margins around the four cards
         if (done && (single || !k4)) pdf.addPage();
         const x = single ? 0 : X + (k4 % 2 ? 0 : CARD.w), y = single ? 0 : Y + (k4 > 1 ? CARD.h : 0);
@@ -2664,7 +2792,7 @@ async function cardsPdf(groups, label, file, kind = 'cards'){
             pdf.line(1, cy, X - 1, cy); pdf.line(210 - X + 1, cy, 209, cy);
           }
         }
-        pdf.addImage(base, 'JPEG', x, y, CARD.w, CARD.h, 'back' + gi);      // same alias = stored once
+        place(pdf, base, 'JPEG', x, y, CARD.w, CARD.h, 'back' + gi);
         putStudent(pdf, CARD, c, x, y, 'n' + done);
         }
         if (++done % 25 === 0){ if (total > 60) toast(`جارٍ تجهيز ${many}… ${done} من ${total}`); await new Promise(r => setTimeout(r)); }
@@ -2676,6 +2804,26 @@ async function cardsPdf(groups, label, file, kind = 'cards'){
     toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','bad');
   }finally{ box.remove(); pdfBusy = false; }
 }
+// the student's sheet on the screen, with the stamps of the days attended until now
+async function sheetDialog(id){
+  let c = byId(id); if (!c) return;
+  if (!numOf(c)) return toast('يصدر الرقم التسلسلي خلال لحظات — حاول بعد قليل','bad');
+  try{ await sheetReady(); }catch(e){ return toast('تعذّر تجهيز الورقة — تحقق من الاتصال بالإنترنت','bad'); }
+  c = byId(id); if (!c) return;
+  const x = cardOf(c), days = totalDays(), n = x.att.slice(0, days).split('1').length - 1, parts = sheetParts(days);
+  const m = openModal(`<h3>ورقة الحضور</h3>
+    <p class="msub"><b>${esc(c.name)}</b><br>الأختام: <b>${n}</b> من ${days}${parts.length > 1 ? ` · ${sheetsN(parts.length)} (${parts.map(p => p.n).join(' + ')})` : ''}</p>
+    <div class="sheet-prev"></div>
+    <div class="actions"><button class="btn btn-gold btn-xl" data-a="pdf">🖨️ تنزيل الورقة (PDF)</button><button class="btn btn-ghost" data-a="close">إغلاق</button></div>`, { wide:true });
+  const box = m.querySelector('.sheet-prev');
+  parts.forEach((p, k) => box.appendChild(sheetView(ACT_NAME, days, k, x)));
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'close') return closeModal();
+    const y = byId(id); if (!y) return closeModal();
+    cardsPdf(cardGroup([y]), `ورقة ${y.name}`, `ورقة حضور ${y.name} - ${numOf(y)}`, 'sheet');
+  });
+}
 async function cardDialog(id, fresh){
   try{ await loadScript(QRGEN_LIB); }
   catch(e){ if (!fresh) toast('تعذّر تجهيز البطاقة — تحقق من الاتصال بالإنترنت','bad'); return; }
@@ -2684,18 +2832,18 @@ async function cardDialog(id, fresh){
     <h3>${fresh ? '✓ تمت الإضافة — بطاقة الطالب' : 'بطاقة الطالب'}</h3>
     <div class="card-prev">${cardHtml(ACT_NAME, cardOf(c))}</div>
     <p class="msub" data-wait="${id}" style="margin:12px 0 0" ${numOf(c) ? 'hidden' : ''}>يصدر الرقم التسلسلي خلال لحظات، ويحتاج إلى اتصال بالإنترنت…</p>
-    <div class="actions"><button class="btn btn-gold btn-xl" data-a="print" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🖨️ بطاقة للمطبعة (PDF)</button>
-      <button class="btn btn-ghost" data-a="sheet" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>📄 ورقة الحضور A4 (PDF)</button></div>
+    <div class="actions">${fresh ? `<button class="btn btn-gold btn-xl" data-a="sheet" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🕌 ورقة الحضور A4 (PDF)</button>` : ''}
+      <button class="btn ${fresh ? 'btn-ghost' : 'btn-gold btn-xl'}" data-a="print" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🖨️ بطاقة للمطبعة (PDF)</button></div>
     <div class="actions ${fresh ? 'two' : ''}" style="margin-top:10px">${fresh ? '<button class="btn btn-primary" data-a="more">＋ متسابق آخر</button>' : ''}<button class="btn btn-ghost" data-a="close">إغلاق</button></div>`, { wide:true });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'print'){
       const x = byId(id); if (!x) return closeModal();
-      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `بطاقة ${x.name}`, `بطاقة ${x.name} - ${numOf(x)}`, 'one');
+      cardsPdf(cardGroup([x]), `بطاقة ${x.name}`, `بطاقة ${x.name} - ${numOf(x)}`, 'one');
     }
     else if (b.dataset.a === 'sheet'){
       const x = byId(id); if (!x) return closeModal();
-      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `ورقة ${x.name}`, `ورقة حضور ${x.name} - ${numOf(x)}`, 'sheet');
+      cardsPdf(cardGroup([x]), `ورقة ${x.name}`, `ورقة حضور ${x.name} - ${numOf(x)}`, 'sheet');
     }
     else if (b.dataset.a === 'more') contestantForm();
     else closeModal();
@@ -2703,10 +2851,10 @@ async function cardDialog(id, fresh){
 }
 // what the two forms (school, owner) say about the cards and about the A4 sheets
 const PRINTS = sheet => sheet
-  ? { title:'أوراق الحضور للطلاب', sub:'ملف PDF واحد فيه ورقة A4 لكل طالب، عليها اسمه ورقمه ورمز QR الخاص به', unit:'ورقة', file:'أوراق حضور', kind:'sheet' }
+  ? { title:'أوراق الحضور للطلاب', sub:'ملف PDF واحد لكل الطلاب: خانة لكل يوم من أيام المسابقة، وختم في كل يوم حضره الطالب', unit:'طالب', file:'أوراق حضور', kind:'sheet' }
   : { title:'بطاقات الطلاب للمطبعة', sub:'ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4', unit:'بطاقة', file:'بطاقات', kind:'cards' };
 function cardsForm(sheet = false){
-  const T = PRINTS(sheet);
+  const T = PRINTS(sheet), parts = sheetParts(totalDays());
   const all = S.contestants.filter(numOf).sort((a, b) => numOf(a) - numOf(b));
   if (!all.length) return toast(S.contestants.length ? 'الأرقام التسلسلية قيد الإصدار — حاول بعد لحظات' : 'لا يوجد متسابقون بعد','bad');
   const m = openModal(`<h3>${T.title}</h3>
@@ -2722,12 +2870,12 @@ function cardsForm(sheet = false){
   const wait = S.contestants.length - all.length;
   const pick = () => all.filter(c => numOf(c) >= +a.value && numOf(c) <= +b.value);
   const upd = () => { const n = pick().length; go.disabled = !n;
-    info.textContent = !n ? 'لا يوجد طلاب في هذا المجال' : sheet ? `${n} ورقة A4، ورقة لكل طالب` : `${n} بطاقة في ${Math.ceil(n / 4)} ورقة A4`;
+    info.textContent = !n ? 'لا يوجد طلاب في هذا المجال' : sheet ? `${sheetsN(n * parts.length)} A4 — ${parts.length > 1 ? `لكل طالب ${sheetsN(parts.length)} (${parts.map(p => p.n).join(' + ')})` : `لكل طالب ورقة، وعدد خاناتها ${totalDays()}`}` : `${n} بطاقة في ${Math.ceil(n / 4)} ورقة A4`;
     if (wait) info.textContent += ` · ${wait} لم يصدر رقمهم بعد`; };
   a.oninput = b.oninput = upd; upd();
   m.querySelector('[data-x]').onclick = closeModal;
   m.querySelector('#kForm').onsubmit = e => { e.preventDefault(); if (!go.disabled){ const list = pick(); closeModal();
-    cardsPdf([{ school:ACT_NAME, list:list.map(cardOf) }], `${T.file} ${ACT_NAME} (${list.length})`, '', T.kind); } };
+    cardsPdf(cardGroup(list), `${T.file} ${ACT_NAME} (${list.length})`, '', T.kind); } };
 }
 
 /* ================= Excel results (.xlsx) =================
@@ -2964,7 +3112,7 @@ function ownerCardsForm(sheet){
     const id = m.querySelector('#oS').value, pick = list.filter(x => !id || x.s.id === id).map(x => x.s); closeModal();
     try{
       const data = await loadStates(pick);
-      const groups = pick.map((s, i) => ({ school:s.name, list:data[i].contestants.filter(c => data[i].nums[c.id]).map(c => ({ id:c.id, name:c.name, no:data[i].nums[c.id] })).sort((a, b) => a.no - b.no) }));
+      const groups = pick.map((s, i) => ({ school:s.name, days:data[i].days || DEFAULT_DAYS, list:data[i].contestants.filter(c => data[i].nums[c.id]).map(c => ({ id:c.id, name:c.name, no:data[i].nums[c.id], att:data[i].att[c.id] || '' })).sort((a, b) => a.no - b.no) }));
       const n = groups.reduce((a, g) => a + g.list.length, 0);
       if (!n) return toast('لا يوجد متسابقون بعد','bad');
       await cardsPdf(groups, `${T.file} ${pick.length === 1 ? pick[0].name : 'كل المدارس'} (${n})`, '', T.kind);
@@ -3067,8 +3215,8 @@ function renderAdmin(){
   AD.open = null;
   let html = `<div class="ad-tools"><h2 class="ad-h">البلدان <span class="n">${AD.countries.length}</span><span class="n">${allSchools().length} مدرسة</span></h2>
       <button class="btn btn-gold" id="adNew">＋ إضافة بلد</button></div>`;
-  if (AD.loaded && allSchools().length) html += `<div class="ad-two ad-files"><button class="btn btn-ghost" id="adXl">📊 Excel كل المدارس</button><button class="btn btn-ghost" id="adCards">🪪 بطاقات للمطبعة</button>
-    <button class="btn btn-ghost ad-wide" id="adSheets">🕌 أوراق الحضور A4 لكل الطلاب</button></div>`;
+  if (AD.loaded && allSchools().length) html += `<div class="ad-two ad-files"><button class="btn btn-ghost ad-wide" id="adSheets">🕌 أوراق الحضور A4 لكل الطلاب</button>
+    <button class="btn btn-ghost" id="adXl">📊 Excel كل المدارس</button><button class="btn btn-ghost" id="adCards">🪪 بطاقات للمطبعة</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
   else if (!AD.countries.length) html += `<div class="empty"><div class="big">🌍</div><b>لا توجد بلدان بعد</b>اضغط «إضافة بلد» وحدّد مدارسه وبيانات دخولها</div>`;

@@ -481,6 +481,65 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
   thead th,tbody td{padding:10px 5px;font-size:13.5px}
   .grid40{gap:5px}
 }
+/* ===== QR cards and scanner ===== */
+.sn{color:var(--navy-2);font-weight:900}
+.qr-tag{color:var(--navy-2);font-weight:900;white-space:nowrap}
+.card-btn{margin-top:14px}
+.scan-btn{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:18px;text-align:right;color:#fff;background:linear-gradient(120deg,var(--navy),var(--navy-2));box-shadow:0 10px 24px rgba(11,74,53,.28);transition:transform .1s}
+.scan-btn:active{transform:scale(.98)}
+.scan-btn .ic{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,var(--gold-2),var(--gold));color:var(--navy)}
+.scan-btn b{display:block;font-size:18px;font-weight:900;line-height:1.3}
+.scan-btn small{color:#cfe9dd;font-weight:700;font-size:13px}
+.scan-btn .go{margin-inline-start:auto;font-size:26px;font-weight:900;opacity:.8}
+.overlay.scan-ov{display:block;padding:0;background:#04140e;color:#fff;overflow:hidden;animation:none}
+.scan-ov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 26px;background:linear-gradient(#04140ee0,#04140e00)}
+.sc-top > div{flex:1;text-align:center;line-height:1.35}
+.sc-top b{display:block;font-size:18px;font-weight:900}
+.sc-top small{color:#cfe9dd;font-weight:700;font-size:13.5px}
+.sc-top button{flex:none;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;font-weight:900}
+.sc-top button.on{background:var(--gold)}
+.sc-top button[hidden]{display:block;visibility:hidden}
+.sc-frame{position:absolute;left:50%;top:43%;width:min(68vw,46vh,300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:28px;box-shadow:0 0 0 200vmax rgba(4,20,14,.5);border:4px solid rgba(255,255,255,.9);transition:border-color .15s,box-shadow .15s;overflow:hidden}
+.sc-frame::after{content:'';position:absolute;left:8%;right:8%;height:3px;border-radius:3px;background:var(--gold);box-shadow:0 0 14px var(--gold);animation:scLine 2.2s ease-in-out infinite}
+@keyframes scLine{0%,100%{top:12%}50%{top:86%}}
+.sc-frame.ok{border-color:#3ddc97;box-shadow:0 0 0 200vmax rgba(8,70,44,.55)}
+.sc-frame.dup{border-color:var(--gold)}
+.sc-frame.bad{border-color:#ff6b6b}
+.sc-bottom{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:0 14px calc(18px + var(--safe-b));max-width:560px;margin:0 auto}
+.sc-res{display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);border-radius:22px;padding:14px;min-height:88px;box-shadow:0 18px 50px rgba(0,0,0,.45);animation:scPop .22s ease-out}
+@keyframes scPop{from{transform:translateY(14px) scale(.97);opacity:.4}to{transform:none;opacity:1}}
+.sc-res .i{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:900;color:#fff;background:var(--muted)}
+.sc-res .t{flex:1;min-width:0;line-height:1.35}
+.sc-res .t small{display:block;font-weight:800;font-size:14.5px;color:var(--muted)}
+.sc-res .t b{display:block;font-size:22px;font-weight:900;overflow-wrap:anywhere}
+.sc-res .t em{font-style:normal;font-weight:700;font-size:13px;color:var(--muted)}
+.sc-res.ok{background:#e9fbf2}.sc-res.ok .i{background:var(--green)}.sc-res.ok .t small{color:#0b7a4e}
+.sc-res.dup{background:#fff8e6}.sc-res.dup .i{background:var(--amber)}.sc-res.dup .t small{color:#9a6207}
+.sc-res.bad{background:#fff0f0}.sc-res.bad .i{background:var(--red)}.sc-res.bad .t b{font-size:18px}
+.sc-res button{flex:none;border-radius:12px;padding:11px 14px;font-weight:800;background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.sc-n{text-align:center;font-weight:800;margin-top:12px;font-size:15px;color:#dff3ea;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.sc-n b{font-size:19px;color:var(--gold-2)}
+/* the student card (100 × 120 mm) is drawn in millimetres: --u = how many pixels one mm takes.
+   Name, code and number have fixed places, the same ones as CARD in the script */
+.scard{--u:3.7795px;position:relative;flex:none;width:calc(100*var(--u));height:calc(120*var(--u));background:#fff;color:#0b4a35;direction:rtl;text-align:center;overflow:hidden;font-family:'Tajawal',sans-serif;line-height:1.2}
+.scard .in{position:absolute;top:calc(4*var(--u));bottom:calc(4*var(--u));left:calc(4*var(--u));right:calc(4*var(--u));border:calc(.8*var(--u)) solid #d9a036;border-radius:calc(6*var(--u));overflow:hidden;background:#fffdf7}
+.scard .hd{display:flex;align-items:center;justify-content:center;gap:calc(3.4*var(--u));height:calc(27*var(--u));box-sizing:border-box;padding:0 calc(2.6*var(--u));background:linear-gradient(100deg,#083a29,#13744f);border-bottom:calc(1*var(--u)) solid #e6ae3c;color:#fff;text-align:right}
+.scard .hd img{flex:none;display:block;width:calc(21.4*var(--u));height:calc(21.4*var(--u))}
+.scard .hd b{display:block;font-size:calc(7.2*var(--u));font-weight:900;white-space:nowrap}
+.scard .hd small{display:block;margin-top:calc(.8*var(--u));font-weight:700;color:#ffdf94;max-height:calc(8.2*var(--u));overflow:hidden}
+.scard .lb{position:absolute;top:calc(34.6*var(--u));left:0;right:0;font-size:calc(3.7*var(--u));font-weight:700;color:#7a6a45}
+.scard .nm{position:absolute;top:calc(39.4*var(--u));left:calc(8*var(--u));width:calc(84*var(--u));height:calc(15*var(--u));display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1.22;white-space:nowrap}
+.scard .qb{position:absolute;top:calc(56*var(--u));left:calc(27.5*var(--u));width:calc(45*var(--u));height:calc(45*var(--u));box-sizing:border-box;padding:calc(2.6*var(--u));background:#fff;border:calc(.5*var(--u)) solid #e6cf9a;border-radius:calc(3.6*var(--u))}
+.scard .qb img{display:block;width:100%;height:100%}
+.scard .no{position:absolute;top:calc(103.2*var(--u));left:calc(23*var(--u));width:calc(54*var(--u));height:calc(9*var(--u));background:#0b4a35;border-radius:calc(3*var(--u))}
+.scard .no small{position:absolute;top:calc(2.2*var(--u));right:calc(3.4*var(--u));font-size:calc(3.8*var(--u));font-weight:700;color:#ffdf94;white-space:nowrap}
+.scard .no b{position:absolute;top:calc(.8*var(--u));left:0;width:calc(27*var(--u));font-size:calc(6.2*var(--u));font-weight:900;color:#fff}
+.card-out{position:fixed;left:-20000px;top:0}
+.card-prev{display:flex;justify-content:center;margin:12px 0 4px}
+.card-prev .scard{--u:min(2.9px,calc((100vw - 76px)/100));border-radius:12px;box-shadow:0 12px 34px rgba(8,57,42,.22),0 0 0 1px var(--line)}
+.ad-files{margin:0 0 14px}
+.ad-files .btn{font-size:14.5px;padding:13px 4px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -608,14 +667,19 @@ const AGE_CATS = ['kg','pri','mid','sec','adv'];
 let CAT_ORDER = AGE_CATS;
 // each school chooses: name + age (age categories) or name only (one list, no categories)
 let ASK_AGE = true, ASK_PHONE = false;   // the owner also chooses for each school whether a phone number is registered
-function setAgeMode(on, phone){
-  ASK_AGE = on !== false; ASK_PHONE = !!phone; CAT_ORDER = ASK_AGE ? AGE_CATS : ['one'];
+let ASK_QR = false;                      // …and whether it uses QR cards (serial numbers + camera scanning)
+function setAgeMode(on, phone, qr){
+  ASK_AGE = on !== false; ASK_PHONE = !!phone; ASK_QR = !!qr; CAT_ORDER = ASK_AGE ? AGE_CATS : ['one'];
   if (!ASK_AGE){ UI.filter = UI.rfilter = UI.tfilter = 'all'; }
   REV++;
+  if (ASK_QR) setTimeout(qrPreload, 1200);
 }
 // أقل من 7 بستان · 7–12 ابتدائي · 13–15 إعدادي · 16–18 ثانوية · أكثر من 18 فوق ثانوي
-const catOf = age => !ASK_AGE ? 'one' : age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
+const catByAge = age => age < 7 ? 'kg' : age <= 12 ? 'pri' : age <= 15 ? 'mid' : age <= 18 ? 'sec' : 'adv';
+const catOf = age => ASK_AGE ? catByAge(age) : 'one';
 // "ابتدائي · 9 سنة · " — empty for name-only schools
+const numOf = c => ASK_QR && S.nums[c.id] || 0;                          // serial number (0 = none yet)
+const numLine = c => numOf(c) ? `<span class="sn">رقم ${numOf(c)}</span> · ` : '';
 const catLine = c => ASK_AGE ? `${CATS[catOf(c.age)].label} · ${c.age} سنة · ` : '';
 
 /* ================= Session & per-school storage =================
@@ -637,13 +701,14 @@ let ACT_NAME = profile && profile.role === 'school' ? profile.name : '';
 const skey = k => `rf2_${ACT}_${k}`;
 
 // review = names of a bulk attendance list that were not found in the school (shared by all judges)
-const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{}, review:[] });
+const blank = () => ({ contestants:[], days:null, startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{}, review:[], nums:{} });   // nums = serial numbers (schools with QR cards), given by the server
 let BASE = blank(), S = blank(), outbox = [], serverVer = null, REV = 0;
 
 function normalize(d){
   const s = Object.assign(blank(), d || {});
   if (!s.att || typeof s.att !== 'object') s.att = {};
   if (!Array.isArray(s.review)) s.review = [];
+  if (!s.nums || typeof s.nums !== 'object') s.nums = {};
   // older backups stored attendance as { day: [ids] }
   if (d && d.attendance && !d.att){
     for (const [day, ids] of Object.entries(d.attendance)) (ids||[]).forEach(id => s.att[id] = setBit(s.att[id], +day, true));
@@ -696,7 +761,8 @@ function mutate(s, op){
     case 'end':    Object.assign(s, { ended:true, endDay: op.endDay, endedAt: op.endedAt }); break;
     case 'days':   s.days = op.n; break;
     case 'reset':  Object.assign(s, { startDate:null, ended:false, endDay:null, endedAt:null, fillDay:0, fillUntil:0, att:{} }); break;
-    case 'import': { const keep = s.review, n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); s.review = keep; break; }
+    case 'import': { const keep = s.review, nums = s.nums, n = normalize(JSON.parse(JSON.stringify(op.data))); Object.assign(s, n); s.review = keep; s.nums = nums; break; }
+    case 'nums':   s.nums = Object.assign({}, s.nums, op.n); break;   // new serial numbers from the server
     // bulk attendance: found names → present; the others wait for review
     case 'roll': {
       for (const id of op.ids || []) s.att[id] = setBit(s.att[id], op.d, true);
@@ -720,10 +786,10 @@ function commit(op){ outbox.push(op); S = mutate(cloneState(S), op); REV++; save
 let needRender = false;
 
 /* ---- Server sync: download only what changed since this phone's version ---- */
-async function api(path, opts){
+async function api(path, opts, sid){
   const headers = { 'Content-Type':'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
-  if ((isAdmin() || isCountry()) && ACT) headers['X-School'] = ACT;   // supervisor working inside one of its schools
+  if ((isAdmin() || isCountry()) && (sid || ACT)) headers['X-School'] = sid || ACT;   // supervisor working inside one of its schools
   const r = await fetch(path, Object.assign({ cache:'no-store' }, opts, { headers }));
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && token && path !== '/api/session' && path !== '/api/login'){ forceLogout(); }
@@ -749,6 +815,7 @@ async function flush(){
     if (res.locked){ toast('🔒 لم يُحفظ تعديل يوم سابق — يلزم إدخال كلمة السر','bad'); }
     if (res.locked || res.skipped){ serverVer = null; pull(); }   // reload the real data from the server
     if (outbox.length) flush();
+    else if (lacksNum()) pull();   // just added someone → fetch the serial number now
   }catch(e){
     flushing = false; lastErr = e; setSync();
     if (e.status !== 401){ clearTimeout(retryTimer); retryTimer = setTimeout(flush, 5000); }
@@ -763,23 +830,34 @@ async function pull(){
     const r = await api('/api/state' + (serverVer !== null ? '?since=' + encodeURIComponent(serverVer) : ''));
     lastErr = null;
     if (sid !== ACT){ pulling = false; return; }
-    if (r.same){ pulling = false; setSync(); return; }               // nothing new: 1 tiny request
+    if (r.same){ pulling = false; setSync(); checkNums(); return; }   // nothing new: 1 tiny request
     if (r.school) applySchool(r.school);
-    if (seq !== flushSeq || flushing){ pulling = false; return; }   // a write landed mid-read; next poll is accurate
+    if (seq !== flushSeq || flushing){                               // a write landed mid-read; next poll is accurate
+      pulling = false;
+      if (!flushing && !outbox.length && lacksNum()) pull();         // (a new contestant's serial number is not left waiting for it)
+      return;
+    }
     const changed = r.full || (r.ops && r.ops.length);
     BASE = r.full ? normalize(r.data) : applyOps(BASE, r.ops || []);
-    serverVer = String(r.ver); recompute(); saveBase(); setSync();
-    if (changed) softRender();
+    serverVer = String(r.ver); recompute(); saveBase(); setSync(); checkNums();
+    if (changed){ showNums(); softRender(); }
   }catch(e){ lastErr = e; setSync(); }
   pulling = false;
+}
+// serial numbers missing on this phone (e.g. the feature was switched off and on again) → the next poll reloads everything
+let numsAt = 0;
+const lacksNum = () => ASK_QR && BASE.contestants.some(c => !BASE.nums[c.id]);
+function checkNums(){
+  if (outbox.length || Date.now() - numsAt < 60000 || !lacksNum()) return;
+  numsAt = Date.now(); serverVer = null;
 }
 // the owner renamed the school or changed name/age mode: apply it without logging out
 function applySchool(sc){
   if (!profile || isAdmin()) return;
-  const askAge = sc.askAge !== false, askPhone = !!sc.askPhone;
-  if (sc.name === ACT_NAME && askAge === ASK_AGE && askPhone === ASK_PHONE) return;
-  if (profile.role === 'school'){ profile.name = sc.name; profile.askAge = askAge; profile.askPhone = askPhone; lsSet(PROFILE_KEY, JSON.stringify(profile)); }
-  ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge, askPhone); softRender();
+  const askAge = sc.askAge !== false, askPhone = !!sc.askPhone, askQr = !!sc.askQr;
+  if (sc.name === ACT_NAME && askAge === ASK_AGE && askPhone === ASK_PHONE && askQr === ASK_QR) return;
+  if (profile.role === 'school'){ profile.name = sc.name; profile.askAge = askAge; profile.askPhone = askPhone; profile.askQr = askQr; lsSet(PROFILE_KEY, JSON.stringify(profile)); }
+  ACT_NAME = sc.name; $('#hdrTitle').textContent = sc.name; setAgeMode(askAge, askPhone, askQr); softRender();
 }
 function softRender(){
   if (document.querySelector('.overlay')){ needRender = true; return; }
@@ -1002,7 +1080,7 @@ function showApp(){
 function enterAfterLogin(){
   if (isAdmin()){ ACT = null; showAdmin(); return; }
   if (isCountry()){ ACT = null; showCountry(); return; }
-  ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge, profile.askPhone); loadSchool(); showApp(); flush(); pull();
+  ACT = profile.sid; ACT_NAME = profile.name; setAgeMode(profile.askAge, profile.askPhone, profile.askQr); loadSchool(); showApp(); flush(); pull();
 }
 function setSession(r){
   token = r.token; profile = r.profile;
@@ -1082,12 +1160,15 @@ function chipsHtml(active, attr, extra = '', oneLine = false){
 }
 function filterList(q, cat){
   const nq = norm(q), nn = normName(0);
+  // a number typed in a school with QR cards = exactly that serial number
+  const num = ASK_QR && /^[#\s]*0*(\d+)\s*$/.exec(arDigits(String(q).replace(/^\s*رقم/, '')));
+  if (num) return sortedAll(0).filter(c => (cat === 'all' || catOf(c.age) === cat) && numOf(c) && numOf(c) === +num[1]);
   return sortedAll(0).filter(c =>
     (cat === 'all' || catOf(c.age) === cat) &&
     (!nq || nn.get(c.id).includes(nq)));
 }
 // search box with an ✕ button that clears the text
-const searchBox = (id, val) => `<div class="search">${searchSvg}<input class="input" id="${id}" type="search" placeholder="ابحث عن اسم متسابق..." value="${esc(val)}" autocomplete="off">${val ? `<button type="button" class="clr" data-clr="${id}" aria-label="مسح البحث">✕</button>` : ''}</div>`;
+const searchBox = (id, val) => `<div class="search">${searchSvg}<input class="input" id="${id}" type="search" placeholder="${ASK_QR ? 'ابحث بالاسم أو الرقم التسلسلي...' : 'ابحث عن اسم متسابق...'}" value="${esc(val)}" autocomplete="off">${val ? `<button type="button" class="clr" data-clr="${id}" aria-label="مسح البحث">✕</button>` : ''}</div>`;
 // keep focus/caret in search when re-rendering
 function bindSearch(id, key, rerender){
   const inp = document.getElementById(id); if (!inp) return;
@@ -1141,6 +1222,8 @@ function renderAttendance(){
     view.innerHTML = html; bindAttendance(); return;
   }
 
+  if (canScan()) html += `<button type="button" class="scan-btn" id="scanBtn"><span class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M8 8h3v3H8zM14 8h2v2h-2zM8 14h2v2H8zM13.5 13.5H16V16"/></svg></span>
+    <span><b>مسح بطاقات QR</b><small>تسجيل حضور اليوم ${curDay()} بالكاميرا</small></span><span class="go">‹</span></button>`;
   html += `${searchBox('attQ', UI.q)}`;
   const ps = started() ? presentSet(UI.day) : new Set();
   const closed = started() && isClosed(UI.day);
@@ -1192,7 +1275,7 @@ function renderAttendance(){
       }
       html += `<button class="row ${p?'present':''}" data-id="${c.id}">
         <span class="avatar av-${k}">${esc(initial(c.name))}</span>
-        <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${ASK_AGE ? c.age + ' سنة' : ''}</div></span>${badge}</button>`;
+        <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${(numLine(c) + (ASK_AGE ? c.age + ' سنة · ' : '')).slice(0, -3)}</div></span>${badge}</button>`;
     });
     html += `</div></section>`;
   });
@@ -1207,6 +1290,7 @@ function renderAttendance(){
   bindAttendance();
 }
 function bindAttendance(){
+  const sb = $('#scanBtn'); if (sb) sb.onclick = openScanner;
   const rb = $('#restartBtn'); if (rb) rb.onclick = newCompetition;
   const eb = $('#endBtn2'); if (eb) eb.onclick = endCompetition;
   view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { UI.tab = b.dataset.go; saveUI(); render(); });
@@ -1244,11 +1328,12 @@ function markDialog(id){
     const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a === 'edit') contestantForm(c);
     else if (a.dataset.a === 'del') deleteContestant(c);
+    else if (a.dataset.a === 'card') cardDialog(id);
   });
   if (!started()){
     const m0 = openModal(`<div class="big-avatar av-${k}">${esc(initial(c.name))}</div><h3>${esc(c.name)}</h3>
-      <p class="msub">${catLine(c)}<br>يجب بدء المسابقة أولاً قبل تسجيل الحضور.</p>
-      <div class="actions"><button class="btn btn-ghost btn-xl" data-x>حسناً</button></div>${manageLinks}`);
+      <p class="msub">${numLine(c)}${catLine(c)}<br>يجب بدء المسابقة أولاً قبل تسجيل الحضور.</p>
+      <div class="actions"><button class="btn btn-ghost btn-xl" data-x>حسناً</button></div>${manageLinks()}`);
     m0.querySelector('[data-x]').onclick = closeModal; manage(m0);
     return;
   }
@@ -1256,13 +1341,13 @@ function markDialog(id){
   // fast dialog: opens instantly, big "حضور" button, closes the moment it is tapped
   const m = openModal(`
     <h3 class="q-name">${esc(c.name)}</h3>
-    <p class="msub q-sub">${catLine(c)}<b>يوم ${d}</b></p>
+    <p class="msub q-sub">${numLine(c)}${catLine(c)}<b>يوم ${d}</b></p>
     ${p ? `<div class="badge b-present" style="display:flex;justify-content:center;padding:10px">✓ مسجّل حضوره لهذا اليوم</div>
       <div class="actions q-actions"><button class="btn btn-ghost btn-xl" data-a="close">إغلاق</button>
       <button class="btn btn-ghost btn-xl" data-a="undo" style="color:var(--red)">تراجع</button></div>`
       : `<div class="actions q-actions"><button class="btn btn-green q-yes" data-a="yes">✓ حضور</button>
       <button class="btn btn-ghost btn-xl" data-a="close">إلغاء</button></div>`}
-    ${manageLinks}`, { fast:true });
+    ${manageLinks()}`, { fast:true });
   manage(m);
   m.addEventListener('click', e => {
     const a = e.target.closest('[data-a]'); if (!a) return;
@@ -1318,9 +1403,11 @@ function contestantForm(existing){
     const ageVal = ASK_AGE ? a : (existing ? existing.age : null);
     // a phone already saved stays when the school doesn't ask for phones
     const ph = ASK_PHONE ? { phone } : existing && existing.phone ? { phone: existing.phone } : {};
+    let newId = null;
     if (existing){ commit({ t:'upsert', c: Object.assign({}, existing, { name, age:ageVal }, ph) }); toast('تم حفظ التعديلات','ok'); }
-    else { commit({ t:'upsert', c:{ id:uid(), name, age:ageVal, ...ph, createdAt:Date.now() } }); toast(ASK_AGE ? `تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}` : `تمت إضافة ${name.split(' ')[0]}`,'ok'); }
+    else { newId = uid(); commit({ t:'upsert', c:{ id:newId, name, age:ageVal, ...ph, createdAt:Date.now() } }); toast(ASK_AGE ? `تمت إضافة ${name.split(' ')[0]} إلى فئة ${CATS[catOf(a)].label}` : `تمت إضافة ${name.split(' ')[0]}`,'ok'); }
     closeModal(); render();
+    if (newId && ASK_QR) cardDialog(newId, true);   // the new contestant's QR card, ready to print
   });
 }
 /* ================= Competition length (shared by all judges) ================= */
@@ -1476,7 +1563,8 @@ const rankRows = (per, cat) => {
   rows.forEach((r, i) => { if (r.n !== prev){ r.rank = i + 1; prev = r.n; } else r.rank = rows[i - 1].rank; });
   return rows;
 };
-const shortDate = n => started() ? new Date(toUTC(S.startDate) + (n - 1) * 864e5).toLocaleDateString('ar', { day:'numeric', month:'long', timeZone:'UTC' }) : '';
+const dayLabel = (start, n) => new Date(toUTC(start) + (n - 1) * 864e5).toLocaleDateString('ar', { day:'numeric', month:'long', timeZone:'UTC' });
+const shortDate = n => started() ? dayLabel(S.startDate, n) : '';
 const perDates = per => per.a === per.b ? shortDate(per.a) : `${shortDate(per.a)} – ${shortDate(per.b)}`;
 function periodBar(per){
   const L = started() ? curDay() : 0; if (!L) return '';
@@ -1605,7 +1693,7 @@ function renderTracking(){
   list.slice(0, UI.limit).forEach(c => {
     const k = catOf(c.age), p = presentCount(c.id), a = absentCount(c.id);
     html += `<button class="row" data-id="${c.id}"><span class="avatar av-${k}">${esc(initial(c.name))}</span>
-      <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${catLine(c).slice(0, -3)}</div></span>
+      <span class="info"><div class="name">${esc(c.name)}</div><div class="meta">${(numLine(c) + catLine(c)).slice(0, -3)}</div></span>
       ${started()?`<span class="badge b-present">${p} ✓</span><span class="badge b-absent">${a} ✗</span>`:''}</button>`;
   });
   if (!list.length) html += `<div class="empty"><div class="big">🔍</div><b>لا توجد نتائج</b></div>`;
@@ -1636,6 +1724,7 @@ function trackDialog(id){
     <div class="big-avatar av-${k}">${esc(initial(c.name))}</div>
     <h3>${esc(c.name)}</h3>
     <div class="kv" style="justify-content:center">
+      ${numOf(c) ? `<span>الرقم التسلسلي: <b>${numOf(c)}</b></span>` : ''}
       ${ASK_AGE ? `<span>الفئة: <b>${CATS[k].label}</b></span><span>العمر: <b>${c.age}</b></span>` : ''}
       ${c.phone ? `<span>📞 <a href="tel:${esc(c.phone)}" dir="ltr"><b>${esc(c.phone)}</b></a></span>` : ''}    </div>
     ${started() ? `
@@ -1649,6 +1738,7 @@ function trackDialog(id){
     ${started() ? `<p class="edit-hint">${fillActive() ? `📝 فترة الإدخال: اضغط على أيام 1–${S.fillDay} مرة للحضور ومرة للإلغاء` : '✏️ اضغط على أي يوم لتعديل حضوره'}</p>` : ''}
     <div class="legend"><span><i style="background:var(--green)"></i>حاضر</span><span><i style="background:var(--red-bg);border:1.5px solid #f5c6c6"></i>غائب</span>
       <span><i style="background:var(--amber-bg);border:1.5px solid #f3d48f"></i>اليوم (لم يُسجّل)</span><span><i style="background:var(--surface-2);border:1.5px solid var(--line)"></i>قادم</span></div>
+    ${ASK_QR ? '<div class="actions"><button class="btn btn-gold" data-a="card">🖨️ بطاقة الطالب QR</button></div>' : ''}
     <div class="actions two">
       <button class="btn btn-ghost" data-a="edit">✏️ تعديل</button>
       <button class="btn btn-ghost" data-a="del" style="color:var(--red)">🗑️ حذف</button>
@@ -1669,6 +1759,7 @@ function trackDialog(id){
     if (b.dataset.a === 'close') closeModal();
     else if (b.dataset.a === 'edit') contestantForm(c);
     else if (b.dataset.a === 'del') deleteContestant(c);
+    else if (b.dataset.a === 'card') cardDialog(id);
   });
 }
 // Correct one day's attendance for one contestant (forgotten or mistaken entry).
@@ -1712,7 +1803,8 @@ async function deleteContestant(c){
   commit({ t:'del', id: c.id }); render(); toast(`تم حذف ${c.name.split(' ')[0]}`);
 }
 // small edit/delete links shown at the bottom of the attendance dialog
-const manageLinks = `<div class="manage"><button type="button" data-a="edit">✏️ تعديل البيانات</button><span></span>
+const manageLinks = () => (ASK_QR ? `<button type="button" class="btn btn-ghost btn-block card-btn" data-a="card">🖨️ بطاقة الطالب QR</button>` : '')
+  + `<div class="manage"><button type="button" data-a="edit">✏️ تعديل البيانات</button><span></span>
   <button type="button" data-a="del" class="danger">🗑️ حذف المتسابق</button></div>`;
 
 /* ================= Bulk add (paste a list or an Excel sheet) =================
@@ -2073,6 +2165,7 @@ $('#menuBtn').onclick = () => {
   items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
   items.push(['roll','🙋','تسجيل حضور جماعي','']);
   items.push(['review','📝',`الأسماء للمراجعة${S.review.length ? ` <span class="mi-n">${S.review.length}</span>` : ''}`,'']);
+  if (ASK_QR) items.push(['cards','🪪','بطاقات الطلاب QR (PDF للمطبعة)','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['excel','📊','تنزيل النتائج Excel','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
@@ -2097,6 +2190,7 @@ $('#menuBtn').onclick = () => {
     else if (a === 'roll'){ closeModal(); rollForm(); }
     else if (a === 'review'){ closeModal(); openReview(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
+    else if (a === 'cards'){ closeModal(); cardsForm(); }
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'excel'){ closeModal(); exportExcel(period()); }
     else if (a === 'export') exportData();
@@ -2108,12 +2202,13 @@ $('#menuBtn').onclick = () => {
 /* ================= PDF attendance sheet (landscape A4) =================
    Pages are drawn as HTML (so Arabic text shapes correctly), captured with html2canvas
    and placed into a jsPDF document. Libraries load only when the button is pressed. */
+const scripts = {};
 function loadScript(src){
-  return new Promise((ok, fail) => {
-    if (document.querySelector(`script[src="${src}"]`)) return ok();
-    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail;
+  return scripts[src] || (scripts[src] = new Promise((ok, fail) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = e => { delete scripts[src]; s.remove(); fail(e); };   // no connection: the next press tries again
     document.head.appendChild(s);
-  });
+  }));
 }
 let pdfBusy = false;
 // big schools: choose one category (a PDF of thousands of rows is slow on a phone)
@@ -2250,46 +2345,378 @@ function pdfReady(file, label = 'جدول الحضور', kind = 'PDF'){
   });
 }
 
+/* ================= QR cards (only schools the owner enabled) =================
+   The code on a card holds only the contestant's permanent id ("RF:…"), no link: scanning it outside the app
+   does nothing. It stays valid after renaming the contestant or restarting the competition. */
+const JSQR_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js';
+const QRGEN_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+// fetched quietly after entering, so the camera opens at once and works even if the connection drops later
+function qrPreload(){ loadScript(QRGEN_LIB).catch(() => {}); loadScript(JSQR_LIB).catch(() => {}); }
+// capital letters make a smaller code (bigger squares), readable from further away
+const qrText = id => 'RF:' + (id === id.toLowerCase() ? id.toUpperCase() : id);
+function qrFind(text){
+  const m = /^RF:([a-z0-9]{4,40})$/i.exec(String(text).trim());
+  return m ? { c: byId(m[1]) || byId(m[1].toLowerCase()) } : null;   // null = not one of our cards
+}
+function qrGrid(id){
+  const t = qrText(id), q = qrcode(0, 'Q');
+  q.addData(t, t === t.toUpperCase() ? 'Alphanumeric' : 'Byte'); q.make();
+  return q;
+}
+function qrImg(id){
+  const q = qrGrid(id), n = q.getModuleCount(), px = 32, cv = document.createElement('canvas');
+  cv.width = cv.height = n * px;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) x.fillRect(c * px, r * px, px, px);
+  return cv.toDataURL('image/png');
+}
+// a serial number arrived from the server: fill it in wherever it is on screen
+function showNums(){
+  document.querySelectorAll('[data-num]').forEach(el => { const c = byId(el.dataset.num); if (c && numOf(c)) el.textContent = numOf(c); });
+  document.querySelectorAll('[data-wait]').forEach(el => { const c = byId(el.dataset.wait), ok = !!(c && numOf(c)); if (el.tagName === 'BUTTON') el.disabled = !ok; else el.hidden = ok; });
+}
+
+/* ---- Scanner: the camera stays open and records one card after another, always for the current day ---- */
+const canScan = () => ASK_QR && started() && !S.ended && rawDay() >= 1 && rawDay() <= totalDays();
+const CAM_ERR = {
+  NotAllowedError: ['لم يُسمح باستخدام الكاميرا', 'اسمح بالكاميرا لهذا الموقع من إعدادات الهاتف أو المتصفح ثم أعد المحاولة'],
+  NotFoundError: ['لا توجد كاميرا في هذا الجهاز', 'يمكنك التسجيل باختيار اسم الطالب'],
+  NotReadableError: ['الكاميرا مستخدمة في تطبيق آخر', 'أغلق التطبيق الآخر ثم أعد المحاولة'],
+  lib: ['تعذّر تحميل قارئ الرمز', 'تحقق من الاتصال بالإنترنت ثم أعد المحاولة'],
+};
+function openScanner(){
+  if (!canScan()) return;
+  // the sound has to be created by the tap itself (iPhone rule)
+  let ac = null; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
+  const beep = (...notes) => { if (!ac) return;
+    if (ac.state !== 'running') ac.resume().catch(() => {});   // the iPhone may pause the sound when the camera starts
+    notes.forEach(([f, at, len]) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.frequency.value = f; g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len);
+  }); };
+  const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+  closeModal();
+  const ov = document.createElement('div');
+  ov.className = 'overlay scan-ov';
+  ov.innerHTML = `<video playsinline muted autoplay></video><div class="sc-frame"></div>
+    <div class="sc-top"><button type="button" data-s="close" aria-label="إغلاق">✕</button>
+      <div><b>مسح بطاقات QR</b><small></small></div>
+      <button type="button" data-s="torch" aria-label="إضاءة الكاميرا" hidden>🔦</button></div>
+    <div class="sc-bottom"><div aria-live="assertive"></div><div class="sc-n"></div></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const q = s => ov.querySelector(s), video = q('video'), frame = q('.sc-frame'), torchBtn = q('[data-s=torch]');
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently:true });
+  let stream = null, native = null, wake = null, undo = null, frameT = 0, odd = '';
+  const seen = new Map();   // code → ignored until (a card still in front of the camera is not read again)
+
+  const show = (cls, icon, small, big, sub, btn) => {
+    q('[aria-live]').innerHTML = `<div class="sc-res ${cls}"><span class="i">${icon}</span><div class="t">${small ? `<small>${small}</small>` : ''}<b>${esc(big)}</b>${sub ? `<em>${esc(sub)}</em>` : ''}</div>${btn || ''}</div>`;
+    q('.sc-top small').textContent = `اليوم ${curDay()} · ${dayDate(curDay())}`;
+    q('.sc-n').innerHTML = `حضر اليوم <b>${presentSet(curDay()).size}</b> من ${S.contestants.length}`;
+    clearTimeout(frameT); frame.className = 'sc-frame ' + cls;
+    frameT = setTimeout(() => { frame.className = 'sc-frame'; }, 900);
+  };
+  const who = c => [numOf(c) && 'رقم ' + numOf(c), ASK_AGE && CATS[catOf(c.age)].label].filter(Boolean).join(' · ');
+
+  function read(text){
+    undo = null;
+    const f = qrFind(text), c = f && f.c;
+    if (!canScan()) return show('bad', '!', '', 'انتهت أيام المسابقة');
+    if (!c){
+      beep([190, 0, .3]); buzz([60, 50, 60]);
+      show('bad', '✕', '', f ? 'هذه البطاقة ليست لطالب في هذه المدرسة' : 'هذا الرمز ليس بطاقة طالب');
+      if (f) pull();   // perhaps added a moment ago on another phone
+      return;
+    }
+    const d = curDay();
+    if (isPresent(c.id, d)){
+      beep([500, 0, .16]); buzz(40);
+      return show('dup', '✓', 'مسجّل مسبقاً اليوم', c.name, who(c));
+    }
+    setPresent(c.id, d, true); undo = { c, d, text };
+    beep([880, 0, .1], [1320, .1, .18]); buzz(70);
+    show('ok', '✓', 'تم تسجيل حضور', c.name, who(c), '<button type="button" data-s="undo">تراجع</button>');
+  }
+
+  const off = st => { if (st) st.getTracks().forEach(t => t.stop()); };
+  const fail = e => { const [a, b] = CAM_ERR[e && e.name] || ['تعذّر تشغيل الكاميرا', 'أعد المحاولة، أو سجّل باختيار اسم الطالب'];
+    show('bad', '!', '', a, b, '<button type="button" data-s="retry">إعادة المحاولة</button>'); };
+  async function camera(){
+    const media = navigator.mediaDevices;
+    if (!media || !media.getUserMedia) return fail();
+    try{
+      const st = await media.getUserMedia({ audio:false, video:{ facingMode:{ ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:720 } } });
+      if (!ov.isConnected) return off(st);          // closed while the permission question was open
+      off(stream); stream = st; video.srcObject = st; video.play().catch(() => {});
+      const tr = st.getVideoTracks()[0], caps = tr.getCapabilities ? tr.getCapabilities() : {};
+      torchBtn.hidden = !caps.torch; torchBtn.classList.remove('on');
+      return true;
+    }catch(e){ console.warn(e); if (ov.isConnected) fail(e); }
+  }
+  // the phone's own reader where it exists (fast), otherwise the jsQR library (iPhone)
+  async function reader(){
+    if ('BarcodeDetector' in window){
+      try{ if ((await BarcodeDetector.getSupportedFormats()).includes('qr_code')){ native = new BarcodeDetector({ formats:['qr_code'] }); return true; } }catch(e){}
+    }
+    try{ await loadScript(JSQR_LIB); return true; }catch(e){ if (ov.isConnected) fail({ name:'lib' }); }
+  }
+  async function codes(){
+    const w = video.videoWidth, h = video.videoHeight;
+    if (!w || video.readyState < 2) return [];
+    const side = Math.min(w, h), n = Math.min(side, 640);
+    if (cv.width !== n) cv.width = cv.height = n;
+    cx.drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, n, n);
+    if (native){
+      try{ return (await native.detect(cv)).map(r => r.rawValue); }
+      catch(e){ native = null; await loadScript(JSQR_LIB); }
+    }
+    const r = jsQR(cx.getImageData(0, 0, n, n).data, n, n, { inversionAttempts:'dontInvert' });
+    return r && r.data ? [r.data] : [];
+  }
+  async function loop(){
+    if (!ov.isConnected) return stop();             // closed in any way (Escape, logout…): the camera goes off
+    try{
+      const now = Date.now();
+      let next = null;
+      for (const t of await codes()){
+        if (seen.get(t) > now) seen.set(t, now + 2500);
+        else if (next === null) next = t;
+      }
+      // a strange code must be read twice in a row, so a misread frame never shows an error
+      if (next !== null && !qrFind(next) && odd !== next) odd = next;
+      else if (next !== null){ odd = ''; seen.set(next, now + 2500); read(next); }
+    }catch(e){ console.warn(e); }
+    setTimeout(loop, 80);
+  }
+  const awake = async () => { try{ wake = await navigator.wakeLock.request('screen'); }catch(e){} };   // the screen doesn't sleep while scanning
+  // back from another app: phones stop the camera in the background
+  const back = () => {
+    if (document.hidden || !stream) return;
+    const t = stream.getVideoTracks()[0];
+    if (!t || t.readyState !== 'live' || t.muted) camera(); else video.play().catch(() => {});
+    awake();
+  };
+  function stop(){
+    off(stream); stream = null; video.srcObject = null;
+    document.removeEventListener('visibilitychange', back);
+    if (wake) wake.release().catch(() => {});
+    if (ac) ac.close().catch(() => {});
+  }
+  const boot = async () => {
+    show('', '📷', '', 'وجّه الكاميرا نحو بطاقة الطالب', 'يُسجَّل الحضور تلقائياً، وتبقى الكاميرا مفتوحة');
+    const [cam, rd] = await Promise.all([camera(), reader()]);
+    return cam && rd;
+  };
+  ov.addEventListener('click', async e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const s = b.dataset.s;
+    if (s === 'close'){ UI.day = null; needRender = true; closeModal(); }
+    else if (s === 'retry') boot();
+    else if (s === 'torch'){
+      const on = !torchBtn.classList.contains('on');
+      try{ await stream.getVideoTracks()[0].applyConstraints({ advanced:[{ torch:on }] }); torchBtn.classList.toggle('on', on); }catch(err){ torchBtn.hidden = true; }
+    }
+    else if (s === 'undo' && undo && undo.d === curDay()){
+      const { c, d, text } = undo; undo = null;
+      setPresent(c.id, d, false); seen.set(text, Date.now() + 4000);
+      show('', '↩', 'أُلغي تسجيل', c.name, who(c));
+    }
+  });
+  document.addEventListener('visibilitychange', back);
+  needRender = true;
+  boot(); awake(); loop();
+}
+
+/* ---- Student card (100 × 120 mm) and its PDF for the print shop ----
+   The background (logo, frame, school) is stored once in the file; each card adds only the student's name, code
+   and number. So the cards of a whole school fit in one light file, made in seconds. */
+const byLen = (s, steps, last) => { const f = steps.find(([n]) => s.length <= n); return f ? f[1] : last; };
+const CARD = { w:100, h:120, name:{ x:8, y:39.4, w:84, h:15 }, qr:{ x:30.6, y:59.1, w:38.8 }, no:{ x:36.5, y:107.7 } };   // mm
+const penCtx = document.createElement('canvas').getContext('2d');
+// the biggest size (mm) for the name: one line if it stays big enough, otherwise two or three
+function fitName(name){
+  const g = penCtx, { w, h } = CARD.name, words = name.trim().split(/\s+/);
+  const width = t => g.measureText(t).width / 10;
+  g.font = "900 10px Tajawal, sans-serif";
+  const one = Math.min(9.6, w / width(words.join(' ')));
+  if (one >= 6.4) return { mm:one, lines:[words.join(' ')] };
+  // two lines, divided where they come out closest in length
+  const long = ls => Math.max(...ls.map(width));
+  const two = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]).sort((a, b) => long(a) - long(b))[0];
+  if (two && w / long(two) >= 4.2) return { mm:Math.min(6.1, w / long(two)), lines:two };
+  for (let mm = 4.1; ; mm -= .2){
+    const lines = [];
+    for (const wd of words){
+      const t = lines.length ? lines[lines.length - 1] + ' ' + wd : wd;
+      if (lines.length && width(t) * mm <= w) lines[lines.length - 1] = t; else lines.push(wd);
+    }
+    if (mm < 2.6 || (lines.length * mm * 1.22 <= h && lines.every(l => width(l) * mm <= w))) return { mm, lines };
+  }
+}
+// c = { id, name, no }; without c = the background only
+const cardHtml = (school, c) => {
+  const f = c && fitName(c.name);
+  return `<div class="scard"><div class="in"><div class="hd"><img src="/icons/icon-512.png?v=3" alt=""><div><b>تحدّي رجال الفجر</b>
+    <small style="font-size:calc(${byLen(school, [[24, 4.7], [38, 3.9]], 3.3)}*var(--u))">${esc(school)}</small></div></div></div>
+    <div class="lb">اسم الطالب</div>${c ? `<div class="nm" style="font-size:calc(${f.mm.toFixed(2)}*var(--u))"><div>${f.lines.map(esc).join('<br>')}</div></div>` : ''}
+    <div class="qb">${c ? `<img src="${qrImg(c.id)}" alt="رمز QR">` : ''}</div>
+    <div class="no"><small>الرقم التسلسلي</small>${c ? `<b data-num="${c.id}">${c.no || '…'}</b>` : ''}</div></div>`;
+};
+const cardOf = c => ({ id:c.id, name:c.name, no:numOf(c) });
+// groups = [{ school, list:[{ id, name, no }] }]
+// single = one card alone, the page is the card itself. Otherwise A4 upright with two cards side by side
+// (the first one on the right), sharing the cutting line between them; each school starts on a new sheet
+async function cardsPdf(groups, label, file, single){
+  if (pdfBusy) return;
+  const total = groups.reduce((a, g) => a + g.list.length, 0); if (!total) return;
+  pdfBusy = true; toast(total > 1 ? 'جارٍ تجهيز البطاقات…' : 'جارٍ تجهيز البطاقة…');
+  const box = document.createElement('div'); box.className = 'card-out';
+  try{
+    await Promise.all([pdfLibs(), loadScript(QRGEN_LIB), document.fonts.load('900 40px Tajawal', 'اسم')]);
+    document.body.appendChild(box);
+    const pdf = new window.jspdf.jsPDF({ unit:'mm', format: single ? [CARD.w, CARD.h] : 'a4', orientation:'portrait', compress:true });
+    const cv = document.createElement('canvas'), g = cv.getContext('2d'), PX = 12;   // 12 dots per mm ≈ 300 dpi
+    let done = 0;
+    for (const [gi, grp] of groups.entries()){
+      if (!grp.list.length) continue;
+      box.innerHTML = cardHtml(grp.school);
+      await Promise.all([...box.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+      const back = await html2canvas(box.firstElementChild, { scale:3.2, backgroundColor:'#fff', logging:false });
+      const base = new Uint8Array(await (await new Promise(ok => back.toBlob(ok, 'image/jpeg', .93))).arrayBuffer());
+      for (const [i, c] of grp.list.entries()){
+        const right = i % 2 === 0;
+        if (done && (single || right)) pdf.addPage();
+        const x = single ? 0 : right ? 105 : 5, y = single ? 0 : (297 - CARD.h) / 2;
+        pdf.addImage(base, 'JPEG', x, y, CARD.w, CARD.h, 'back' + gi);      // same alias = stored once
+        // name: written by the browser (correct Arabic letters), then placed as a small picture
+        const f = fitName(c.name), N = CARD.name, lh = f.mm * 1.22;
+        g.font = `900 ${f.mm * PX}px Tajawal, sans-serif`;
+        const w = Math.min(N.w, Math.max(...f.lines.map(l => g.measureText(l).width)) / PX + 2), h = lh * f.lines.length;
+        cv.width = Math.ceil(w * PX); cv.height = Math.ceil(h * PX);
+        g.fillStyle = '#fffdf7'; g.fillRect(0, 0, cv.width, cv.height);
+        g.font = `900 ${f.mm * PX}px Tajawal, sans-serif`; g.fillStyle = '#0b4a35'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0600-\u06FF]/.test(c.name) ? 'rtl' : 'ltr';
+        f.lines.forEach((l, j) => g.fillText(l, cv.width / 2, (j + .54) * lh * PX, N.w * PX));
+        pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', x + N.x + (N.w - w) / 2, y + N.y + (N.h - h) / 2, w, h, 'n' + done);
+        // code: one real shape, so it prints sharp at any size without seams between the squares
+        const q = qrGrid(c.id), n = q.getModuleCount(), u = CARD.qr.w / n;
+        pdf.setFillColor(0);
+        for (let r = 0; r < n; r++) for (let k = 0; k < n; k++){
+          if (!q.isDark(r, k)) continue;
+          let e = k; while (e + 1 < n && q.isDark(r, e + 1)) e++;
+          pdf.rect(x + CARD.qr.x + k * u, y + CARD.qr.y + r * u, (e - k + 1) * u, u + .04, null); k = e;
+        }
+        pdf.fill();
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(18.5); pdf.setTextColor(255);
+        pdf.text(String(c.no), x + CARD.no.x, y + CARD.no.y, { align:'center', baseline:'middle' });
+        if (!single){   // cutting marks around the card
+          pdf.setDrawColor(90); pdf.setLineWidth(.2);
+          for (const cy of [y, y + CARD.h]){
+            const out = cy === y ? -1 : 1, side = right ? x + CARD.w : x, away = right ? 1 : -1;
+            for (const cx of [x, x + CARD.w]) pdf.line(cx, cy + out * 2, cx, cy + out * 9);
+            pdf.line(side + away, cy, side + away * 4, cy);
+          }
+        }
+        if (++done % 25 === 0){ if (total > 60) toast(`جارٍ تجهيز البطاقات… ${done} من ${total}`); await new Promise(r => setTimeout(r)); }
+      }
+    }
+    pdfReady(new File([pdf.output('blob')], `${file || label}.pdf`.replace(/[\\/:*?"<>|]+/g, ' '), { type:'application/pdf' }), label);
+  }catch(e){
+    console.error(e);
+    toast(navigator.onLine ? 'تعذّر إنشاء ملف PDF' : 'يحتاج إنشاء PDF إلى اتصال بالإنترنت','bad');
+  }finally{ box.remove(); pdfBusy = false; }
+}
+async function cardDialog(id, fresh){
+  try{ await loadScript(QRGEN_LIB); }
+  catch(e){ if (!fresh) toast('تعذّر تجهيز البطاقة — تحقق من الاتصال بالإنترنت','bad'); return; }
+  const c = byId(id); if (!c || (fresh && document.querySelector('.overlay'))) return;
+  const m = openModal(`
+    <h3>${fresh ? '✓ تمت الإضافة — بطاقة الطالب' : 'بطاقة الطالب'}</h3>
+    <div class="card-prev">${cardHtml(ACT_NAME, cardOf(c))}</div>
+    <p class="msub" data-wait="${id}" style="margin:12px 0 0" ${numOf(c) ? 'hidden' : ''}>يصدر الرقم التسلسلي خلال لحظات، ويحتاج إلى اتصال بالإنترنت…</p>
+    <div class="actions"><button class="btn btn-gold btn-xl" data-a="print" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🖨️ بطاقة للمطبعة (PDF)</button></div>
+    <div class="actions ${fresh ? 'two' : ''}" style="margin-top:10px">${fresh ? '<button class="btn btn-primary" data-a="more">＋ متسابق آخر</button>' : ''}<button class="btn btn-ghost" data-a="close">إغلاق</button></div>`, { wide:true });
+  m.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'print'){
+      const x = byId(id); if (!x) return closeModal();
+      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `بطاقة ${x.name}`, `بطاقة ${x.name} - ${numOf(x)}`, true);
+    }
+    else if (b.dataset.a === 'more') contestantForm();
+    else closeModal();
+  });
+}
+function cardsForm(){
+  const all = S.contestants.filter(numOf).sort((a, b) => numOf(a) - numOf(b));
+  if (!all.length) return toast(S.contestants.length ? 'الأرقام التسلسلية قيد الإصدار — حاول بعد لحظات' : 'لا يوجد متسابقون بعد','bad');
+  const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
+    <p class="msub">ملف PDF واحد فيه بطاقات جميع الطلاب (10 × 12 سم)، بطاقتان جنباً إلى جنب في كل ورقة A4</p>
+    <form id="kForm" novalidate>
+      <div class="rp-range"><div><small>من رقم</small><input class="input" id="kA" type="number" inputmode="numeric" min="1" value="${numOf(all[0])}"></div>
+        <div><small>إلى رقم</small><input class="input" id="kB" type="number" inputmode="numeric" min="1" value="${numOf(all[all.length - 1])}"></div></div>
+      <div class="cat-preview" id="kInfo" style="text-align:center"></div>
+      <div class="actions two"><button class="btn btn-gold btn-xl" type="submit">إنشاء PDF</button>
+        <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
+    </form>`);
+  const a = m.querySelector('#kA'), b = m.querySelector('#kB'), info = m.querySelector('#kInfo'), go = m.querySelector('[type=submit]');
+  const wait = S.contestants.length - all.length;
+  const pick = () => all.filter(c => numOf(c) >= +a.value && numOf(c) <= +b.value);
+  const upd = () => { const n = pick().length; go.disabled = !n;
+    info.textContent = n ? `${n} بطاقة في ${Math.ceil(n / 2)} ورقة A4` : 'لا توجد بطاقات في هذا المجال';
+    if (wait) info.textContent += ` · ${wait} لم يصدر رقمهم بعد`; };
+  a.oninput = b.oninput = upd; upd();
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelector('#kForm').onsubmit = e => { e.preventDefault(); if (!go.disabled){ const list = pick(); closeModal();
+    cardsPdf([{ school:ACT_NAME, list:list.map(cardOf) }], `بطاقات ${ACT_NAME} (${list.length})`); } };
+}
+
 /* ================= Excel results (.xlsx) =================
    Three sheets for the chosen period: the ranking, the day-by-day attendance grid, and a per-day summary.
    Right-to-left, frozen headers, filters and colors — built on the phone (the library loads only when pressed). */
 let xlBusy = false;
+const EXCEL_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XC = { NAVY:'FF0B4A35', GOLD:'FFF4C45A', ZEBRA:'FFF5F9F7', LINE:'FFC9D8D1', MUTED:'FF5B7A6E',
+  GREEN:'FF138A4F', GBG:'FFE3F6EC', RED:'FFC0392B', RBG:'FFFDECEC', WHITE:'FFFFFFFF' };
+const MEDAL = ['FFF6C945', 'FFD9DEE3', 'FFE8B48A'];
+const xlFill = c => ({ type:'pattern', pattern:'solid', fgColor:{ argb:c } });
+const xlEdge = { style:'thin', color:{ argb:XC.LINE } };
+const xlBox = { top:xlEdge, bottom:xlEdge, left:xlEdge, right:xlEdge };
+const xlFont = (o = {}) => ({ name:'Arial', size:11, ...o });
+const madeAt = () => new Date().toLocaleString('ar', { day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit' });
+// a right-to-left sheet with a title, a line under it, and frozen headers
+function xlSheet(wb, name, title, sub, widths, freezeX = 0){
+  const ws = wb.addWorksheet(name, { views:[{ rightToLeft:true, state:'frozen', xSplit:freezeX, ySplit:3, showGridLines:false }],
+    pageSetup:{ paperSize:9, orientation: widths.length > 10 ? 'landscape' : 'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0 } });
+  ws.columns = widths.map(w => ({ width:w }));
+  const n = widths.length;
+  ws.mergeCells(1, 1, 1, n); ws.mergeCells(2, 1, 2, n);
+  Object.assign(ws.getCell(1, 1), { value:title, font:xlFont({ size:16, bold:true, color:{ argb:XC.WHITE } }), fill:xlFill(XC.NAVY), alignment:{ horizontal:'center', vertical:'middle' } });
+  Object.assign(ws.getCell(2, 1), { value:sub, font:xlFont({ size:10, color:{ argb:XC.MUTED } }), alignment:{ horizontal:'center', vertical:'middle' } });
+  ws.getRow(1).height = 32; ws.getRow(2).height = 20;
+  return ws;
+}
+function xlHeader(ws, labels, h = 24){
+  const row = ws.getRow(3); row.height = h;
+  labels.forEach((l, i) => Object.assign(row.getCell(i + 1), { value:l, font:xlFont({ bold:true, color:{ argb:XC.NAVY } }), fill:xlFill(XC.GOLD), border:xlBox, alignment:{ horizontal:'center', vertical:'middle', wrapText:true } }));
+  ws.autoFilter = { from:{ row:3, column:1 }, to:{ row:3, column:labels.length } };
+}
 async function exportExcel(per){
   if (xlBusy) return;
   if (!S.contestants.length){ toast('لا يوجد متسابقون بعد','bad'); return; }
   xlBusy = true; toast('جارٍ تجهيز ملف Excel…');
   try{
-    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
-    const NAVY = 'FF0B4A35', GOLD = 'FFF4C45A', ZEBRA = 'FFF5F9F7', LINE = 'FFC9D8D1', MUTED = 'FF5B7A6E',
-      GREEN = 'FF138A4F', GBG = 'FFE3F6EC', RED = 'FFC0392B', RBG = 'FFFDECEC', WHITE = 'FFFFFFFF';
-    const MEDAL = ['FFF6C945', 'FFD9DEE3', 'FFE8B48A'];
-    const fill = c => ({ type:'pattern', pattern:'solid', fgColor:{ argb:c } });
-    const edge = { style:'thin', color:{ argb:LINE } };
-    const box = { top:edge, bottom:edge, left:edge, right:edge };
-    const F = (o = {}) => ({ name:'Arial', size:11, ...o });
+    await loadScript(EXCEL_LIB);
+    const { NAVY, ZEBRA, GREEN, GBG, RED, RBG, WHITE } = XC, fill = xlFill, box = xlBox, F = xlFont;
     const school = ACT_NAME || 'تحدّي رجال الفجر';
-    const made = new Date().toLocaleString('ar', { day:'numeric', month:'long', year:'numeric', hour:'numeric', minute:'2-digit' });
-    const sub = !started() ? 'لم تبدأ المسابقة بعد' : `${per.label} · ${perDates(per)} · ${S.ended ? 'المسابقة منتهية' : `اليوم ${curDay()} من ${totalDays()}`} · أُنشئ ${made}`;
+    const sub = !started() ? 'لم تبدأ المسابقة بعد' : `${per.label} · ${perDates(per)} · ${S.ended ? 'المسابقة منتهية' : `اليوم ${curDay()} من ${totalDays()}`} · أُنشئ ${madeAt()}`;
     const days = started() ? Array.from({ length: per.b - per.a + 1 }, (_, i) => per.a + i) : [];
 
     const wb = new ExcelJS.Workbook();
     wb.creator = 'تحدّي رجال الفجر'; wb.created = new Date();
-    const sheet = (name, title, widths, freezeX = 0) => {
-      const ws = wb.addWorksheet(name, { views:[{ rightToLeft:true, state:'frozen', xSplit:freezeX, ySplit:3, showGridLines:false }],
-        pageSetup:{ paperSize:9, orientation: widths.length > 10 ? 'landscape' : 'portrait', fitToPage:true, fitToWidth:1, fitToHeight:0 } });
-      ws.columns = widths.map(w => ({ width:w }));
-      const n = widths.length;
-      ws.mergeCells(1, 1, 1, n); ws.mergeCells(2, 1, 2, n);
-      Object.assign(ws.getCell(1, 1), { value:`${school} — ${title}`, font:F({ size:16, bold:true, color:{ argb:WHITE } }), fill:fill(NAVY), alignment:{ horizontal:'center', vertical:'middle' } });
-      Object.assign(ws.getCell(2, 1), { value:sub, font:F({ size:10, color:{ argb:MUTED } }), alignment:{ horizontal:'center', vertical:'middle' } });
-      ws.getRow(1).height = 32; ws.getRow(2).height = 20;
-      return ws;
-    };
-    const header = (ws, labels, h = 24) => {
-      const row = ws.getRow(3); row.height = h;
-      labels.forEach((l, i) => Object.assign(row.getCell(i + 1), { value:l, font:F({ bold:true, color:{ argb:NAVY } }), fill:fill(GOLD), border:box, alignment:{ horizontal:'center', vertical:'middle', wrapText:true } }));
-      ws.autoFilter = { from:{ row:3, column:1 }, to:{ row:3, column:labels.length } };
-    };
+    const sheet = (name, title, widths, freezeX) => xlSheet(wb, name, `${school} — ${title}`, sub, widths, freezeX), header = xlHeader;
     const body = (ws, r, values, nameCol) => {
       const row = ws.addRow(values);
       row.eachCell({ includeEmpty:true }, (c, i) => {
@@ -2302,12 +2729,12 @@ async function exportExcel(per){
 
     // 1) ranking for the period
     const rows = rankRows(per, 'all');
-    const rh = ['المرتبة', 'اسم الطالب', ...(ASK_AGE ? ['العمر', 'الفئة'] : []), ...(ASK_PHONE ? ['رقم الهاتف'] : []), 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'];
-    const ws1 = sheet('الترتيب', `الترتيب (${per.label})`, [10, 34, ...(ASK_AGE ? [8, 14] : []), ...(ASK_PHONE ? [16] : []), 13, 13, 14]);
+    const rh = ['المرتبة', 'اسم الطالب', ...(ASK_QR ? ['الرقم التسلسلي'] : []), ...(ASK_AGE ? ['العمر', 'الفئة'] : []), ...(ASK_PHONE ? ['رقم الهاتف'] : []), 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'];
+    const ws1 = sheet('الترتيب', `الترتيب (${per.label})`, [10, 34, ...(ASK_QR ? [14] : []), ...(ASK_AGE ? [8, 14] : []), ...(ASK_PHONE ? [16] : []), 13, 13, 14]);
     header(ws1, rh);
     rows.forEach((r, i) => {
       const done = r.n + r.x;
-      const row = body(ws1, i, [r.rank, r.c.name, ...(ASK_AGE ? [r.c.age, CATS[catOf(r.c.age)].label] : []), ...(ASK_PHONE ? [r.c.phone || ''] : []), r.n, r.x, done ? r.n / done : null], 2);
+      const row = body(ws1, i, [r.rank, r.c.name, ...(ASK_QR ? [numOf(r.c) || ''] : []), ...(ASK_AGE ? [r.c.age, CATS[catOf(r.c.age)].label] : []), ...(ASK_PHONE ? [r.c.phone || ''] : []), r.n, r.x, done ? r.n / done : null], 2);
       const pc = row.getCell(rh.length); pc.numFmt = '0%';
       row.getCell(rh.length - 2).font = F({ bold:true, color:{ argb:GREEN } });
       if (r.n > 0 && r.rank <= 3){ const c = row.getCell(1); c.fill = fill(MEDAL[r.rank - 1]); c.font = F({ bold:true }); row.getCell(2).font = F({ bold:true }); }
@@ -2315,20 +2742,20 @@ async function exportExcel(per){
 
     // 2) day-by-day grid: ✓ present, ✗ absent, empty = not yet
     const byNm = S.contestants.slice().sort(byName);
-    const gh = ['#', 'اسم الطالب', ...(ASK_AGE ? ['العمر'] : []), ...days.map(d => `يوم ${d}\n${shortDate(d)}`), 'المجموع'];
-    const first = ASK_AGE ? 4 : 3;
-    const ws2 = sheet('الحضور اليومي', `الحضور اليومي (${per.label})`, [6, 30, ...(ASK_AGE ? [8] : []), ...days.map(() => 9), 10], first - 1);
+    const gh = ['#', 'اسم الطالب', ...(ASK_QR ? ['الرقم التسلسلي'] : []), ...(ASK_AGE ? ['العمر'] : []), ...days.map(d => `يوم ${d}\n${shortDate(d)}`), 'المجموع'];
+    const first = 3 + (ASK_QR ? 1 : 0) + (ASK_AGE ? 1 : 0);
+    const ws2 = sheet('الحضور اليومي', `الحضور اليومي (${per.label})`, [6, 30, ...(ASK_QR ? [12] : []), ...(ASK_AGE ? [8] : []), ...days.map(() => 9), 10], first - 1);
     header(ws2, gh, 36);
     const perDay = days.map(() => 0);
     byNm.forEach((c, i) => {
       const s = S.att[c.id] || ''; let n = 0;
       const marks = days.map((d, j) => { if (s[d - 1] === '1'){ n++; perDay[j]++; return '✓'; } return isClosed(d) ? '✗' : ''; });
-      const row = body(ws2, i, [i + 1, c.name, ...(ASK_AGE ? [c.age] : []), ...marks, n], 2);
+      const row = body(ws2, i, [i + 1, c.name, ...(ASK_QR ? [numOf(c) || ''] : []), ...(ASK_AGE ? [c.age] : []), ...marks, n], 2);
       marks.forEach((m, j) => { if (!m) return; const cell = row.getCell(first + j);
         cell.fill = fill(m === '✓' ? GBG : RBG); cell.font = F({ bold:true, color:{ argb: m === '✓' ? GREEN : RED } }); });
       row.getCell(gh.length).font = F({ bold:true, color:{ argb:NAVY } });
     });
-    const tot = ws2.addRow(['', 'عدد الحاضرين', ...(ASK_AGE ? [''] : []), ...perDay, '']);
+    const tot = ws2.addRow(['', 'عدد الحاضرين', ...(ASK_QR ? [''] : []), ...(ASK_AGE ? [''] : []), ...perDay, '']);
     tot.eachCell({ includeEmpty:true }, c => { c.border = box; c.fill = fill(NAVY); c.font = F({ bold:true, color:{ argb:WHITE } }); c.alignment = { horizontal:'center' }; });
     tot.height = 22;
 
@@ -2349,11 +2776,141 @@ async function exportExcel(per){
 
     const buf = await wb.xlsx.writeBuffer();
     const name = `${school.replace(/[\\/:*?"<>|]+/g, ' ').trim()} — ${per.label} — ${todayStr()}.xlsx`;
-    pdfReady(new File([buf], name, { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `نتائج ${per.label}`, 'Excel');
+    pdfReady(new File([buf], name, { type:XLSX_TYPE }), `نتائج ${per.label}`, 'Excel');
   }catch(e){
     console.error(e);
     toast(navigator.onLine ? 'تعذّر إنشاء ملف Excel' : 'يحتاج إنشاء ملف Excel إلى اتصال بالإنترنت','bad');
   }finally{ xlBusy = false; }
+}
+
+/* ================= Owner: files of all the schools =================
+   Only reads each school's data (the same request a phone makes on entering it): names and attendance are never changed. */
+// data of several schools, four at a time. One school missing = no file, so a file is never silently incomplete
+async function loadStates(schools){
+  const out = new Array(schools.length); let next = 0, done = 0;
+  const one = async s => { for (let t = 0; ; t++){ try{ return (await api('/api/state', {}, s.id)).data; }
+    catch(e){ if (t === 2 || e.status === 401) throw e; await new Promise(r => setTimeout(r, 700)); } } };
+  await Promise.all(Array.from({ length: Math.min(4, schools.length) }, async () => {
+    while (next < schools.length){ const i = next++; out[i] = await one(schools[i]); toast(`جارٍ تحميل المدارس… ${++done} من ${schools.length}`); }
+  }));
+  return out;
+}
+// results of one school from its data, by the same rules as inside the app (curDay / isClosed / ranking)
+function schoolResults(d){
+  const raw = d.startDate ? diffDays(d.startDate, todayStr()) + 1 : 0;
+  const last = !d.startDate ? 0 : d.ended ? d.endDay || 1 : Math.max(1, Math.min(d.days || DEFAULT_DAYS, raw));
+  const closed = n => d.ended || n < raw, perDay = Array(last).fill(0);
+  let n = 0, x = 0, prev = null, rank = 0;
+  const rows = d.contestants.map(c => {
+    const s = d.att[c.id] || '', r = { c, n:0, x:0, marks:[] };
+    for (let i = 1; i <= last; i++){
+      if (s[i - 1] === '1'){ r.n++; perDay[i - 1]++; r.marks.push('✓'); }
+      else if (closed(i)){ r.x++; r.marks.push('✗'); } else r.marks.push('');
+    }
+    n += r.n; x += r.x; return r;
+  }).sort((p, q) => q.n - p.n || byName(p.c, q.c));
+  rows.forEach((r, i) => { if (r.n !== prev){ rank = i + 1; prev = r.n; } r.rank = rank; });
+  return { rows, last, perDay, n, x, state: !d.startDate ? 'لم تبدأ' : d.ended ? 'منتهية' : raw < 1 ? 'لم يحن موعدها' : raw > (d.days || DEFAULT_DAYS) ? 'اكتملت أيامها' : 'جارية' };
+}
+// sheet names: 31 characters at most, some signs not allowed, no repeats
+function sheetNames(){
+  const used = new Set();
+  return name => {
+    const base = name.replace(/[\\/:*?\[\]]+/g, ' ').replace(/^'+|'+$/g, '').replace(/\s+/g, ' ').trim() || 'مدرسة';
+    let t = base.slice(0, 31).trim();
+    for (let i = 2; used.has(t.toLowerCase()); i++) t = base.slice(0, 27).trim() + ` (${i})`;
+    used.add(t.toLowerCase()); return t;
+  };
+}
+/* One file: a summary of the schools, one list of all the students, then a sheet for each school
+   (ranking + every day). Cells share ready-made styles, so tens of thousands of students stay fast. */
+async function allSchoolsExcel(){
+  if (xlBusy) return;
+  const list = AD.countries.flatMap(c => c.schools.map(s => ({ c, s })));
+  if (!list.length) return toast('لا توجد مدارس بعد','bad');
+  xlBusy = true; toast('جارٍ تجهيز ملف Excel…');
+  try{
+    const [data] = await Promise.all([loadStates(list.map(x => x.s)), loadScript(EXCEL_LIB)]);
+    toast('جارٍ تجهيز ملف Excel…'); await new Promise(r => setTimeout(r, 60));
+    const { NAVY, ZEBRA, GREEN, GBG, RED, RBG, WHITE } = XC, styles = {};
+    // style by name: z = striped row, look = text/number/…
+    const LOOK = { c:{}, name:{ right:1 }, bold:{ right:1, bold:1 }, n:{ bold:1, color:GREEN }, x:{ color:RED }, pc:{ fmt:'0%' }, y:{ bold:1, color:GREEN, bg:GBG }, no:{ bold:1, color:RED, bg:RBG },
+      m1:{ bold:1, bg:MEDAL[0] }, m2:{ bold:1, bg:MEDAL[1] }, m3:{ bold:1, bg:MEDAL[2] }, link:{ right:1, bold:1, color:NAVY, line:1 },
+      t:{ bold:1, color:WHITE, bg:NAVY }, tr:{ right:1, bold:1, color:WHITE, bg:NAVY }, tpc:{ bold:1, color:WHITE, bg:NAVY, fmt:'0%' } };
+    const style = (look, z) => styles[look + z] || (styles[look + z] = (o => ({ border:xlBox, font:xlFont({ ...(o.bold && { bold:true }), ...(o.line && { underline:true }), ...(o.color && { color:{ argb:o.color } }) }),
+      alignment:{ horizontal: o.right ? 'right' : 'center', vertical:'middle' }, ...(o.fmt && { numFmt:o.fmt }), ...((o.bg || z) && { fill:xlFill(o.bg || ZEBRA) }) }))(LOOK[look]));
+    // cells = [[value, look], …]
+    const add = (ws, i, cells, h = 20) => { const row = ws.addRow(cells.map(x => x[0])); cells.forEach((x, k) => { row.getCell(k + 1).style = style(x[1], i % 2 ? 1 : 0); }); row.height = h; };
+    const rate = (n, x) => n + x ? n / (n + x) : null;
+    const made = `أُنشئ ${madeAt()}`, res = data.map(schoolResults), nameOf = sheetNames();
+    const SUM = nameOf('ملخص المدارس'), ALL = nameOf('كل الطلاب');
+    list.forEach(x => { x.sheet = nameOf(x.s.name); });
+    const wb = new ExcelJS.Workbook(); wb.creator = 'تحدّي رجال الفجر'; wb.created = new Date();
+    const total = res.reduce((a, r) => a + r.rows.length, 0), sumOf = k => res.reduce((a, r) => a + r[k], 0);
+
+    // 1) one line per school; the school's name opens its sheet
+    const w1 = xlSheet(wb, SUM, 'تحدّي رجال الفجر — كل المدارس', `${list.length} مدرسة · ${total} متسابق · ${made}`, [20, 34, 13, 15, 13, 13, 14, 14, 14], 2);
+    xlHeader(w1, ['البلد', 'المدرسة', 'المتسابقون', 'حالة المسابقة', 'اليوم', 'حضور اليوم', 'مجموع الحضور', 'مجموع الغياب', 'نسبة الحضور']);
+    list.forEach(({ c, s, sheet }, i) => {
+      const r = res[i], on = r.state === 'جارية', q = t => t.replace(/"/g, '""');
+      add(w1, i, [[c.name, 'name'], [{ formula:`HYPERLINK("#'${q(sheet.replace(/'/g, "''"))}'!A1","${q(s.name)}")`, result:s.name }, 'link'], [r.rows.length, 'c'], [r.state + (s.disabled ? ' · موقوفة' : ''), 'c'],
+        [r.last ? `${r.last} من ${data[i].days || DEFAULT_DAYS}` : '', 'c'], [on ? r.perDay[r.last - 1] : '', 'n'], [r.n, 'n'], [r.x, 'x'], [rate(r.n, r.x), 'pc']], 22);
+    });
+    add(w1, 0, [['المجموع', 'tr'], ['', 't'], [total, 't'], ['', 't'], ['', 't'], [res.reduce((a, r) => a + (r.state === 'جارية' ? r.perDay[r.last - 1] : 0), 0), 't'], [sumOf('n'), 't'], [sumOf('x'), 't'], [rate(sumOf('n'), sumOf('x')), 'tpc']], 24);
+
+    // a column appears only when some school registers it
+    const cols = (qr, age, phone) => ({ h:[...(qr ? ['الرقم التسلسلي'] : []), ...(age ? ['العمر', 'الفئة'] : []), ...(phone ? ['رقم الهاتف'] : [])], w:[...(qr ? [13] : []), ...(age ? [8, 13] : []), ...(phone ? [16] : [])],
+      of:(s, d, c) => [...(qr ? [[s.askQr && d.nums[c.id] || '', 'c']] : []), ...(age ? [[s.askAge ? c.age : '', 'c'], [s.askAge ? CATS[catByAge(c.age)].label : '', 'c']] : []), ...(phone ? [[s.askPhone && c.phone || '', 'c']] : [])] });
+    const any = k => list.some(x => x.s[k]);
+
+    // 2) every student of every school in one list
+    const A = cols(any('askQr'), any('askAge'), any('askPhone'));
+    const w2 = xlSheet(wb, ALL, 'كل الطلاب في كل المدارس', `${total} متسابق · ${made}`, [34, 30, 18, ...A.w, 13, 13, 13, 13], 1);
+    xlHeader(w2, ['اسم الطالب', 'المدرسة', 'البلد', ...A.h, 'المرتبة في مدرسته', 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور'], 34);
+    let k = 0;
+    list.forEach(({ c, s }, i) => res[i].rows.forEach(r => add(w2, k++, [[r.c.name, 'name'], [s.name, 'name'], [c.name, 'name'], ...A.of(s, data[i], r.c), [r.rank, 'c'], [r.n, 'n'], [r.x, 'x'], [rate(r.n, r.x), 'pc']])));
+
+    // 3) a sheet for each school
+    for (const [i, { c, s, sheet }] of list.entries()){
+      const r = res[i], d = data[i], B = cols(s.askQr, s.askAge, s.askPhone), days = Array.from({ length:r.last }, (_, j) => j + 1);
+      const ws = xlSheet(wb, sheet, s.name, `${c.name} · ${r.rows.length} متسابق · ${r.last ? `اليوم ${r.last} من ${d.days || DEFAULT_DAYS}` : r.state}${d.ended ? ' (منتهية)' : ''} · ${made}`, [10, 34, ...B.w, 11, 11, 11, ...days.map(() => 9)], 2);
+      xlHeader(ws, ['المرتبة', 'اسم الطالب', ...B.h, 'أيام الحضور', 'أيام الغياب', 'نسبة الحضور', ...days.map(n => `يوم ${n}\n${dayLabel(d.startDate, n)}`)], 36);
+      r.rows.forEach((x, j) => { const top = x.n > 0 && x.rank <= 3;
+        add(ws, j, [[x.rank, top ? 'm' + x.rank : 'c'], [x.c.name, top ? 'bold' : 'name'], ...B.of(s, d, x.c), [x.n, 'n'], [x.x, 'x'], [rate(x.n, x.x), 'pc'], ...x.marks.map(m => [m, m === '✓' ? 'y' : m ? 'no' : 'c'])]); });
+      add(ws, 0, [['', 't'], ['عدد الحاضرين', 'tr'], ...B.w.map(() => ['', 't']), [r.n, 't'], [r.x, 't'], [rate(r.n, r.x), 'tpc'], ...r.perDay.map(n => [n, 't'])], 22);
+      if (i % 5 === 4) await new Promise(ok => setTimeout(ok));
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    pdfReady(new File([buf], `كل المدارس — ${todayStr()}.xlsx`, { type:XLSX_TYPE }), `كل المدارس (${list.length})`, 'Excel');
+  }catch(e){
+    console.error(e);
+    toast(navigator.onLine ? 'تعذّر إنشاء الملف — حاول مرة أخرى' : 'يحتاج إنشاء الملف إلى اتصال بالإنترنت','bad');
+  }finally{ xlBusy = false; }
+}
+// cards for the print shop: one school, or all the schools with QR in one file
+function ownerCardsForm(){
+  const list = AD.countries.flatMap(c => c.schools.filter(s => s.askQr && s.contestants).map(s => ({ c, s })));
+  if (!list.length) return toast(allSchools().some(s => s.askQr) ? 'لا يوجد متسابقون بعد في مدارس QR' : 'فعّل أولاً «الحضور ببطاقات QR» من «تعديل» المدرسة','bad');
+  const num = x => x.toLocaleString('ar'), sum = list.reduce((a, x) => a + x.s.contestants, 0);
+  const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
+    <p class="msub">ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، بطاقتان جنباً إلى جنب في كل ورقة A4</p>
+    <form id="oForm"><div class="field"><label>المدرسة</label><select class="input" id="oS">
+      ${list.length > 1 ? `<option value="">كل المدارس (${num(sum)} بطاقة)</option>` : ''}
+      ${list.map(({ c, s }) => `<option value="${s.id}">${esc(s.name)} — ${esc(c.name)} (${num(s.contestants)})</option>`).join('')}</select>
+      <small class="hint">تظهر هنا المدارس المفعّل فيها الحضور ببطاقات QR</small></div>
+      <div class="actions two"><button class="btn btn-gold btn-xl" type="submit">إنشاء PDF</button><button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div></form>`);
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelector('#oForm').onsubmit = async e => {
+    e.preventDefault(); if (pdfBusy) return;
+    const id = m.querySelector('#oS').value, pick = list.filter(x => !id || x.s.id === id).map(x => x.s); closeModal();
+    try{
+      const data = await loadStates(pick);
+      const groups = pick.map((s, i) => ({ school:s.name, list:data[i].contestants.filter(c => data[i].nums[c.id]).map(c => ({ id:c.id, name:c.name, no:data[i].nums[c.id] })).sort((a, b) => a.no - b.no) }));
+      const n = groups.reduce((a, g) => a + g.list.length, 0);
+      if (!n) return toast('لا يوجد متسابقون بعد','bad');
+      await cardsPdf(groups, `بطاقات ${pick.length === 1 ? pick[0].name : 'كل المدارس'} (${n})`);
+    }catch(err){ console.error(err); toast('تعذّر تحميل بيانات المدارس — تحقق من الاتصال','bad'); }
+  };
 }
 
 function exportData(){
@@ -2414,11 +2971,17 @@ const pwField = (id, label, hint, gen) => `
 const regSeg = (age, phone, hint = 'مع العمر يُقسَّم المتسابقون إلى فئات (بستان، ابتدائي…)') => `<div class="field"><label>بيانات تسجيل المتسابق</label>
   <div class="seg seg3 reg-seg"><span class="reg-fixed">✓ الاسم</span><button type="button" class="${age ? 'on' : ''}" data-reg="age">${age ? '✓ ' : ''}العمر</button><button type="button" class="${phone ? 'on' : ''}" data-reg="phone">${phone ? '✓ ' : ''}رقم الهاتف</button></div>
   <small class="hint">${hint}</small></div>`;
-const regLabel = s => ['الاسم', s.askAge && 'العمر', s.askPhone && 'الهاتف'].filter(Boolean).join(' + ');
+// recording attendance with QR cards: only the schools the owner chooses
+const qrSeg = (on, hint) => `<div class="field"><label>الحضور ببطاقات QR</label>
+  <div class="seg qr-seg"><button type="button" class="${on ? '' : 'on'}" data-qr="0">بدون</button><button type="button" class="${on ? 'on' : ''}" data-qr="1">📷 مفعّل</button></div>
+  <small class="hint">${hint}</small></div>`;
+const regLabel = s => ['الاسم', s.askAge && 'العمر', s.askPhone && 'الهاتف'].filter(Boolean).join(' + ') + (s.askQr ? ' · <span class="qr-tag">📷 QR</span>' : '');
 // shared clicks inside a form: 🎲 makes a password, the age switch flips, «إلغاء» closes
 function bindFormBits(m, onAge){
   m.addEventListener('click', e => {
     const g = e.target.closest('[data-gen]'); if (g){ m.querySelector('#' + g.dataset.gen).value = genPw(); return; }
+    const q = e.target.closest('[data-qr]');
+    if (q){ m.querySelectorAll('[data-qr]').forEach(x => x.classList.toggle('on', x === q)); onAge('qr', q.dataset.qr === '1'); return; }
     const a = e.target.closest('[data-reg]'); if (!a) return;
     const on = !a.classList.contains('on'); a.classList.toggle('on', on);
     a.textContent = (on ? '✓ ' : '') + (a.dataset.reg === 'age' ? 'العمر' : 'رقم الهاتف'); onAge(a.dataset.reg, on);
@@ -2445,12 +3008,14 @@ function renderAdmin(){
   AD.open = null;
   let html = `<div class="ad-tools"><h2 class="ad-h">البلدان <span class="n">${AD.countries.length}</span><span class="n">${allSchools().length} مدرسة</span></h2>
       <button class="btn btn-gold" id="adNew">＋ إضافة بلد</button></div>`;
+  if (AD.loaded && allSchools().length) html += `<div class="ad-two ad-files"><button class="btn btn-ghost" id="adXl">📊 Excel كل المدارس</button><button class="btn btn-ghost" id="adCards">🪪 بطاقات للمطبعة</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
   else if (!AD.countries.length) html += `<div class="empty"><div class="big">🌍</div><b>لا توجد بلدان بعد</b>اضغط «إضافة بلد» وحدّد مدارسه وبيانات دخولها</div>`;
   else html += (AD.countries.length > 6 ? adSearch('adQ', AD.q, 'ابحث عن بلد أو مدرسة...') : '') + `<div class="ad-list" id="adList"></div>`;
   $('#adView').innerHTML = html;
   $('#adNew').onclick = () => countryForm();
+  if ($('#adXl')){ $('#adXl').onclick = allSchoolsExcel; $('#adCards').onclick = ownerCardsForm; }
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
   bindAdSearch('adQ', v => { AD.q = v; drawCountries(); });
   drawCountries();
@@ -2541,7 +3106,7 @@ function deleteSchool(c, s){
 // new country (supervisor + N schools), or edit a country's supervisor account
 function countryForm(ex){
   const gen = !ex || !ex.hasLogin;          // a country made from an old school gets its supervisor login here
-  const reg = { age: ex ? ex.askAge !== false : true, phone: ex ? !!ex.askPhone : false };
+  const reg = { age: ex ? ex.askAge !== false : true, phone: ex ? !!ex.askPhone : false, qr: ex ? !!ex.askQr : false };
   // a country may have no supervisor (e.g. a single school): the owner manages it
   let sup = ex ? ex.hasLogin : true;
   const m = openModal(`
@@ -2558,6 +3123,7 @@ function countryForm(ex){
       ${pwField('cEd', 'كلمة سر تعديل يوم سابق', 'لتعديل يوم مضى في أي مدرسة، ولإنهاء التحدي أو إعادته', gen)}
       </div>
       ${regSeg(reg.age, reg.phone, ex ? 'الإعداد الافتراضي للمدارس الجديدة في هذا البلد' : 'لكل مدارس البلد — يمكن تغييره لكل مدرسة على حدة لاحقاً')}
+      ${qrSeg(reg.qr, ex ? 'الافتراضي للمدارس الجديدة — لمدرسة موجودة فعّله من «تعديل» المدرسة نفسها' : 'رقم تسلسلي وبطاقة لكل متسابق وتسجيل الحضور بالكاميرا — يمكن تغييره لكل مدرسة لاحقاً')}
       ${ex ? '' : `<div class="fs-h">🏫 المدارس</div>
       <div class="field"><label>عدد المدارس</label><input class="input" id="cN" type="number" inputmode="numeric" min="1" max="100" value="1" style="max-width:140px"></div>
       <div id="cRows"></div>`}
@@ -2593,7 +3159,7 @@ function countryForm(ex){
   m.querySelector('#cForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#cErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'updateCountry' : 'createCountry', id: ex && ex.id, askAge: reg.age, askPhone: reg.phone, noSupervisor: !sup,
+    const body = { action: ex ? 'updateCountry' : 'createCountry', id: ex && ex.id, askAge: reg.age, askPhone: reg.phone, askQr: reg.qr, noSupervisor: !sup,
       name: m.querySelector('#cName').value, email: sup ? m.querySelector('#cEmail').value.trim().toLowerCase() : '',
       password: sup ? m.querySelector('#cPw').value.trim() : '', editPassword: sup ? m.querySelector('#cEd').value.trim() : '' };
     if (!ex){ keep(); body.schools = vals.map(v => ({ name: v.n, email: v.e.trim().toLowerCase(), password: v.p.trim(), editPassword: v.d.trim() })); }
@@ -2613,7 +3179,7 @@ function countryForm(ex){
 }
 // new school inside a country (country), or edit a school (ex): passwords left empty stay unchanged
 function schoolForm(ex, country){
-  const reg = ex ? { age: ex.askAge !== false, phone: !!ex.askPhone } : { age: country.askAge !== false, phone: !!country.askPhone };
+  const from = ex || country, reg = { age: from.askAge !== false, phone: !!from.askPhone, qr: !!from.askQr };
   const m = openModal(`
     <h3>${ex ? 'تعديل بيانات المدرسة' : 'مدرسة جديدة'}</h3>
     <p class="msub">${ex ? esc(ex.name) : 'في ' + esc(country.name)}</p>
@@ -2623,6 +3189,7 @@ function schoolForm(ex, country){
       ${pwField('sPw', 'كلمة السر', ex ? 'تغيير كلمة السر أو البريد يُخرج أجهزة المدرسة لتدخل بالبيانات الجديدة' : '', !ex)}
       ${pwField('sEd', 'كلمة سر تعديل يوم سابق', 'تُطلب عند تعديل يوم مضى، وعند إنهاء المسابقة أو إعادتها', !ex)}
       ${regSeg(reg.age, reg.phone, 'خاص بهذه المدرسة — مع العمر يُقسَّم المتسابقون إلى فئات، ومع الهاتف يُطلب رقم لكل متسابق')}
+      ${qrSeg(reg.qr, 'خاص بهذه المدرسة — رقم تسلسلي وبطاقة لكل متسابق وتسجيل الحضور بالكاميرا.' + (ex ? ' الأسماء والحضور المسجّل تبقى كما هي.' : ''))}
       <div class="err" id="sErr"></div>
       <div class="actions two"><button class="btn btn-primary btn-xl" type="submit">${ex ? 'حفظ' : 'إضافة المدرسة'}</button>
         <button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div>
@@ -2632,7 +3199,7 @@ function schoolForm(ex, country){
   m.querySelector('#sForm').addEventListener('submit', async e => {
     e.preventDefault();
     const err = m.querySelector('#sErr'), btn = m.querySelector('[type=submit]');
-    const body = { action: ex ? 'update' : 'addSchool', id: ex && ex.id, cid: country && country.id, askAge: reg.age, askPhone: reg.phone,
+    const body = { action: ex ? 'update' : 'addSchool', id: ex && ex.id, cid: country && country.id, askAge: reg.age, askPhone: reg.phone, askQr: reg.qr,
       name: m.querySelector('#sName').value, email: m.querySelector('#sEmail').value.trim().toLowerCase(),
       password: m.querySelector('#sPw').value.trim(), editPassword: m.querySelector('#sEd').value.trim() };
     btn.disabled = true; err.textContent = '';
@@ -2860,7 +3427,7 @@ function enterSchool(id){ openSchool((CT.schools || []).find(x => x.id === id));
 // the supervisor or the owner works inside a school to help with the follow-up
 function openSchool(s){
   if (!s) return;
-  ACT = s.id; ACT_NAME = s.name; setAgeMode(s.askAge, s.askPhone);
+  ACT = s.id; ACT_NAME = s.name; setAgeMode(s.askAge, s.askPhone, s.askQr);
   UI.day = null; UI.tab = 'attendance'; UI.limit = PAGE; UI.rmode = 'school'; UI.q = ''; UI.tq = '';
   loadSchool(); showApp(); window.scrollTo({top:0}); flush(); pull();
 }

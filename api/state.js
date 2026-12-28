@@ -1,6 +1,6 @@
 import { actingSchool, schoolValid, countryValid, verifyUnlock, json, SCHOOLS, COUNTRIES, schoolKeys } from '../lib/auth.js';
 import { pipeline, writeBatchCmd } from '../lib/db.js';
-import { isDay, isDate, parseHash, markAllowed, plan, schoolInfo, fullState, UNLOCK_GRACE } from '../lib/school.js';
+import { isDay, isDate, parseHash, markAllowed, plan, schoolInfo, fullState, allKeys, UNLOCK_GRACE } from '../lib/school.js';
 
 // a supervisor's session is also checked against its country account (one extra lookup, supervisors only)
 const withCountry = (who, cmds) => (who.country ? [...cmds, ['HGET', COUNTRIES, who.country]] : cmds);
@@ -16,6 +16,7 @@ const GUARDED = new Set(['end', 'reset', 'import']);
     v  INT   version, +1 per change
     l  ZSET  change log (score = version) — phones download only what changed since their version
     r  HASH  reviewId -> JSON {id,name,d,at}  names of a bulk attendance list not found in the school
+    n  HASH  contestantId -> serial number (only schools with QR cards; a number is never changed or reused)
   A poll with nothing new costs 1 command. Absence is never stored: not present on a closed day = absent.
 */
 export async function GET(req) {
@@ -34,12 +35,13 @@ export async function GET(req) {
       const first = oldest && oldest.length ? Number(oldest[1]) : Infinity;
       const ops = (entries || []).map((e) => JSON.parse(e.slice(e.indexOf('|') + 1)));
       // too far behind (log trimmed) or a full replace happened → send everything
-      if (first > Number(since) + 1 || ops.some((o) => o.t === 'full')) return json({ ...(await fullState(k, ver)), school });
+      if (first > Number(since) + 1 || ops.some((o) => o.t === 'full')) return json({ ...(await fullState(k, ver, school && school.askQr)), school });
       return json({ ver: Number(ver || 0), ops, school });
     }
     const [raw, craw] = await pipeline(withCountry(who, [['HGET', SCHOOLS, who.sid]]));
     if (!allowed(who, raw, craw)) return json({ error: 'unauthorized' }, 401);
-    return json({ ...(await fullState(k)), school: schoolInfo(raw) });
+    const school = schoolInfo(raw);
+    return json({ ...(await fullState(k, 0, school && school.askQr)), school });
   } catch (e) { return dbError(e); }
 }
 
@@ -71,6 +73,7 @@ export async function POST(req) {
       const p = plan(op, { now, tz, dayOk });
       if (op && op.t === 'bulk') for (const days of Object.values(op.att || {})) for (const k of Object.keys(days || {})) if (!dayOk(parseInt(k, 10))) locked++;
       if (!p) { skipped++; continue; }
+      if (rec.askQr && p.add && p.add.length) p.cmds.push(['NUM', '#7', ...p.add]);   // a new contestant gets a serial number at once
       planned.push(p);
       // keep the dates in step with lifecycle changes inside this same batch
       if (op.t === 'start') meta = p.meta;
@@ -80,7 +83,7 @@ export async function POST(req) {
       else if (op.t === 'import') meta = { startDate: isDate(op.data.startDate) ? op.data.startDate : '', ended: op.data.ended ? '1' : '0', endedAt: String(op.data.endedAt || '') };
     }
     let ver = null;
-    if (planned.length) [ver] = await pipeline([writeBatchCmd([k.c, k.m, k.a, k.v, k.l, k.r], planned)]);
+    if (planned.length) [ver] = await pipeline([writeBatchCmd(allKeys(k), planned)]);
     return json({ ok: true, applied: planned.length, skipped, locked, ver });
   } catch (e) { return dbError(e); }
 }

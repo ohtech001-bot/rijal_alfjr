@@ -393,6 +393,14 @@ button{touch-action:manipulation}
 /* menu sheet */
 .menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:14px;font-weight:800;text-align:right;background:var(--surface-2);margin-bottom:8px}
 .menu-item:active{background:var(--line)}
+.installed [data-install]{display:none}
+.installed #adLogout{margin-inline-start:auto}
+.inst-logo{display:block;width:72px;height:72px;border-radius:18px;margin:0 auto 10px;box-shadow:0 8px 22px rgba(8,57,42,.25)}
+.inst-steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.inst-steps li{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:14px;padding:13px 14px;font-weight:700;line-height:1.6}
+.inst-steps i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900}
+.inst-steps svg{vertical-align:-5px;color:#0a7aff}
+.inst-steps small{display:inline-block;color:var(--muted);white-space:nowrap}
 .menu-item .mi{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#fff}
 .menu-item.danger{color:var(--red)}
 .menu-item.danger .mi{background:var(--red-bg)}
@@ -540,6 +548,7 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
 .card-prev .scard{--u:min(2.9px,calc((100vw - 76px)/100));border-radius:12px;box-shadow:0 12px 34px rgba(8,57,42,.22),0 0 0 1px var(--line)}
 .ad-files{margin:0 0 14px}
 .ad-files .btn{font-size:14.5px;padding:13px 4px;white-space:nowrap}
+.ad-files .ad-wide{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -565,6 +574,7 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
     </div>
     <div class="err" id="lgErr"></div>
     <button class="btn btn-primary btn-block btn-xl" type="submit">تسجيل الدخول</button>
+    <button class="btn btn-ghost btn-block" type="button" data-install style="margin-top:10px">📲 تحميل التطبيق على الهاتف</button>
   </form>
 </section>
 
@@ -631,7 +641,10 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
         <div class="mini-logo"><img src="/icons/icon-192.png?v=3" alt=""></div>
         <div class="brand-txt"><b id="adTitle">لوحة الإدارة</b><small id="adSub">تحدّي رجال الفجر — البلدان والمدارس</small></div>
       </div>
-      <button class="icon-btn" id="adLogout" aria-label="تسجيل الخروج" title="تسجيل الخروج" style="margin-inline-start:auto">
+      <button class="icon-btn" type="button" data-install aria-label="تحميل التطبيق على الهاتف" title="تحميل التطبيق على الهاتف" style="margin-inline-start:auto">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 6v8M8.8 11l3.2 3.2 3.2-3.2M10.5 18.5h3"/></svg>
+      </button>
+      <button class="icon-btn" id="adLogout" aria-label="تسجيل الخروج" title="تسجيل الخروج">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
       </button>
     </div>
@@ -2165,11 +2178,12 @@ $('#menuBtn').onclick = () => {
   items.push(['bulk','📋','إضافة جماعية (لصق قائمة أو جدول)','']);
   items.push(['roll','🙋','تسجيل حضور جماعي','']);
   items.push(['review','📝',`الأسماء للمراجعة${S.review.length ? ` <span class="mi-n">${S.review.length}</span>` : ''}`,'']);
-  if (ASK_QR) items.push(['cards','🪪','بطاقات الطلاب QR (PDF للمطبعة)','']);
+  if (ASK_QR) items.push(['cards','🪪','بطاقات الطلاب QR (PDF للمطبعة)',''], ['sheets','🕌','أوراق الحضور A4 لكل الطلاب (PDF)','']);
   items.push(['pdf','📄','تنزيل جدول الحضور PDF','']);
   items.push(['excel','📊','تنزيل النتائج Excel','']);
   items.push(['export','💾','حفظ نسخة احتياطية','']);
   items.push(['import','📂','استعادة نسخة احتياطية','']);
+  if (!isInstalled()) items.push(['install','📲','تحميل التطبيق على الهاتف','']);
   if (isCountry()) items.push(['back','🏫','رجوع إلى لوحة المدارس','']);
   if (isAdmin()) items.push(['back','🏛️','رجوع إلى لوحة الإدارة','']);
   items.push(['logout','🚪','تسجيل الخروج','']);
@@ -2190,10 +2204,11 @@ $('#menuBtn').onclick = () => {
     else if (a === 'roll'){ closeModal(); rollForm(); }
     else if (a === 'review'){ closeModal(); openReview(); }
     else if (a === 'days'){ closeModal(); daysForm(); }
-    else if (a === 'cards'){ closeModal(); cardsForm(); }
+    else if (a === 'cards' || a === 'sheets'){ closeModal(); cardsForm(a === 'sheets'); }
     else if (a === 'pdf'){ closeModal(); pdfChoose(); }
     else if (a === 'excel'){ closeModal(); exportExcel(period()); }
     else if (a === 'export') exportData();
+    else if (a === 'install') installApp();
     else if (a === 'import'){ closeModal(); $('#importFile').click(); }
     else if (a === 'back'){ closeModal(); leaveSchool(); }
     else if (a === 'logout') logout();
@@ -2530,24 +2545,29 @@ function openScanner(){
   boot(); awake(); loop();
 }
 
-/* ---- Student card (100 × 120 mm) and its PDF for the print shop ----
+/* ---- Student card (100 × 120 mm), A4 attendance sheet, and their PDFs ----
    The background (logo, frame, school) is stored once in the file; each card adds only the student's name, code
    and number. So the cards of a whole school fit in one light file, made in seconds. */
 const byLen = (s, steps, last) => { const f = steps.find(([n]) => s.length <= n); return f ? f[1] : last; };
-const CARD = { w:100, h:120, name:{ x:8, y:39.4, w:84, h:15 }, qr:{ x:30.6, y:59.1, w:38.8 }, no:{ x:36.5, y:107.7 } };   // mm
+// mm. name.one / name.two = the smallest and biggest letters allowed on one line and on two lines
+const CARD = { w:100, h:120, bg:'#fffdf7', ink:'#0b4a35', name:{ x:8, y:39.4, w:84, h:15, one:[6.4, 9.6], two:[4.2, 6.1] }, qr:{ x:30.6, y:59.1, w:38.8 }, no:{ x:36.5, y:107.7, pt:18.5 } };
+// the A4 attendance sheet (icons/sheet.jpg): a panel over its name line holds the student's name, number and code
+const SHEET = { w:210, h:297, bg:'#fffdf9', ink:'#0c2340', panel:{ x:58, y:252.2, w:102.6, h:37.4 }, label:{ x:97, y:254.4, w:60.5, h:4.6 },
+  name:{ x:97, y:259.2, w:60.5, h:13.6, one:[5.2, 8.2], two:[3.9, 5.5] }, school:{ x:97, y:273.2, w:60.5, h:4.6 },
+  pill:{ x:98.5, y:279.4, w:57.5, h:7.8 }, noLabel:{ x:122, y:280.3, w:31, h:6 }, qr:{ x:62.4, y:256.4, w:29 }, no:{ x:109.5, y:283.35, pt:17 } };
 const penCtx = document.createElement('canvas').getContext('2d');
 // the biggest size (mm) for the name: one line if it stays big enough, otherwise two or three
-function fitName(name){
-  const g = penCtx, { w, h } = CARD.name, words = name.trim().split(/\s+/);
+function fitName(name, box = CARD.name){
+  const g = penCtx, { w, h, one:[min1, max1], two:[min2, max2] } = box, words = name.trim().split(/\s+/);
   const width = t => g.measureText(t).width / 10;
   g.font = "900 10px Tajawal, sans-serif";
-  const one = Math.min(9.6, w / width(words.join(' ')));
-  if (one >= 6.4) return { mm:one, lines:[words.join(' ')] };
+  const one = Math.min(max1, w / width(words.join(' ')));
+  if (one >= min1) return { mm:one, lines:[words.join(' ')] };
   // two lines, divided where they come out closest in length
   const long = ls => Math.max(...ls.map(width));
   const two = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]).sort((a, b) => long(a) - long(b))[0];
-  if (two && w / long(two) >= 4.2) return { mm:Math.min(6.1, w / long(two)), lines:two };
-  for (let mm = 4.1; ; mm -= .2){
+  if (two && w / long(two) >= min2) return { mm:Math.min(max2, w / long(two)), lines:two };
+  for (let mm = min2 - .1; ; mm -= .2){
     const lines = [];
     for (const wd of words){
       const t = lines.length ? lines[lines.length - 1] + ' ' + wd : wd;
@@ -2566,27 +2586,73 @@ const cardHtml = (school, c) => {
     <div class="no"><small>الرقم التسلسلي</small>${c ? `<b data-num="${c.id}">${c.no || '…'}</b>` : ''}</div></div>`;
 };
 const cardOf = c => ({ id:c.id, name:c.name, no:numOf(c) });
+const PX = 12;   // 12 dots per mm ≈ 300 dpi
+// text written by the browser (correct Arabic letters), then placed as a small picture in the middle of the box
+function putText(pdf, lines, mm, box, x, y, { bg, ink, weight = 900 }, alias){
+  const cv = penCtx.canvas, g = penCtx, lh = mm * 1.22, font = `${weight} ${mm * PX}px Tajawal, sans-serif`;
+  g.font = font;
+  const w = Math.min(box.w, Math.max(...lines.map(l => g.measureText(l).width)) / PX + 2), h = lh * lines.length;
+  cv.width = Math.ceil(w * PX); cv.height = Math.ceil(h * PX);
+  g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+  g.font = font; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0600-\u06FF]/.test(lines.join('')) ? 'rtl' : 'ltr';
+  lines.forEach((l, j) => g.fillText(l, cv.width / 2, (j + .54) * lh * PX, box.w * PX));
+  pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', x + box.x + (box.w - w) / 2, y + box.y + (box.h - h) / 2, w, h, alias);
+}
+// the student's name, code and number on a card or a sheet (L = CARD or SHEET) whose corner is at x, y
+function putStudent(pdf, L, c, x, y, alias){
+  const f = fitName(c.name, L.name); putText(pdf, f.lines, f.mm, L.name, x, y, L, alias);
+  // code: one real shape, so it prints sharp at any size without seams between the squares
+  const q = qrGrid(c.id), n = q.getModuleCount(), u = L.qr.w / n;
+  pdf.setFillColor(0);
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++){
+    if (!q.isDark(r, k)) continue;
+    let e = k; while (e + 1 < n && q.isDark(r, e + 1)) e++;
+    pdf.rect(x + L.qr.x + k * u, y + L.qr.y + r * u, (e - k + 1) * u, u + .04, null); k = e;
+  }
+  pdf.fill();
+  pdf.setFont('helvetica', 'bold'); pdf.setFontSize(L.no.pt); pdf.setTextColor(255);
+  pdf.text(String(c.no), x + L.no.x, y + L.no.y, { align:'center', baseline:'middle' });
+}
 // groups = [{ school, list:[{ id, name, no }] }]
-// single = one card alone, the page is the card itself. Otherwise A4 upright with four cards, two by two
-// (the first one at the top right), sharing the cutting lines between them; each school starts on a new sheet
-async function cardsPdf(groups, label, file, single){
+// kind 'one'   = one card alone, the page is the card itself
+//      'cards' = A4 upright with four cards, two by two (the first one at the top right), sharing the cutting lines
+//                between them; each school starts on a new sheet
+//      'sheet' = the A4 attendance sheet, one page for each student
+async function cardsPdf(groups, label, file, kind = 'cards'){
   if (pdfBusy) return;
   const total = groups.reduce((a, g) => a + g.list.length, 0); if (!total) return;
-  pdfBusy = true; toast(total > 1 ? 'جارٍ تجهيز البطاقات…' : 'جارٍ تجهيز البطاقة…');
+  pdfBusy = true; const sheet = kind === 'sheet', single = kind === 'one', many = sheet ? 'الأوراق' : 'البطاقات';
+  toast(`جارٍ تجهيز ${total > 1 ? many : sheet ? 'الورقة' : 'البطاقة'}…`);
   const box = document.createElement('div'); box.className = 'card-out';
   try{
     await Promise.all([pdfLibs(), loadScript(QRGEN_LIB), document.fonts.load('900 40px Tajawal', 'اسم')]);
     document.body.appendChild(box);
     const pdf = new window.jspdf.jsPDF({ unit:'mm', format: single ? [CARD.w, CARD.h] : 'a4', orientation:'portrait', compress:true });
-    const cv = document.createElement('canvas'), g = cv.getContext('2d'), PX = 12;   // 12 dots per mm ≈ 300 dpi
-    let done = 0;
+    let done = 0, base;
+    if (sheet){
+      const r = await fetch('/icons/sheet.jpg?v=1'); if (!r.ok) throw new Error('sheet ' + r.status);
+      base = new Uint8Array(await r.arrayBuffer());
+    }
     for (const [gi, grp] of groups.entries()){
       if (!grp.list.length) continue;
-      box.innerHTML = cardHtml(grp.school);
-      await Promise.all([...box.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
-      const back = await html2canvas(box.firstElementChild, { scale:3.2, backgroundColor:'#fff', logging:false });
-      const base = new Uint8Array(await (await new Promise(ok => back.toBlob(ok, 'image/jpeg', .93))).arrayBuffer());
+      if (!sheet){
+        box.innerHTML = cardHtml(grp.school);
+        await Promise.all([...box.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+        const back = await html2canvas(box.firstElementChild, { scale:3.2, backgroundColor:'#fff', logging:false });
+        base = new Uint8Array(await (await new Promise(ok => back.toBlob(ok, 'image/jpeg', .93))).arrayBuffer());
+      }
       for (const [i, c] of grp.list.entries()){
+        if (sheet){
+          if (done) pdf.addPage();
+          const { panel:P, pill:N, label, noLabel, school } = SHEET;
+          pdf.addImage(base, 'JPEG', 0, 0, SHEET.w, SHEET.h, 'sheet');      // same alias = stored once
+          pdf.setFillColor(SHEET.bg); pdf.setDrawColor('#c8922a'); pdf.setLineWidth(.6); pdf.roundedRect(P.x, P.y, P.w, P.h, 5, 5, 'FD');
+          pdf.setFillColor(SHEET.ink); pdf.roundedRect(N.x, N.y, N.w, N.h, 3.9, 3.9, 'F');
+          putText(pdf, ['اسم المشارك'], 3.5, label, 0, 0, { bg:SHEET.bg, ink:'#9a6a14', weight:700 }, 'lb');
+          putText(pdf, ['الرقم التسلسلي'], 3.7, noLabel, 0, 0, { bg:SHEET.ink, ink:'#f7d98a', weight:700 }, 'nl');
+          putText(pdf, [grp.school], byLen(grp.school, [[26, 3.6], [40, 3]], 2.5), school, 0, 0, { bg:SHEET.bg, ink:'#5d6b7c', weight:700 }, 'sc' + gi);
+          putStudent(pdf, SHEET, c, 0, 0, 'n' + done);
+        } else {
         const k4 = i % 4, X = 5, Y = 28.5;                      // X, Y = the margins around the four cards
         if (done && (single || !k4)) pdf.addPage();
         const x = single ? 0 : X + (k4 % 2 ? 0 : CARD.w), y = single ? 0 : Y + (k4 > 1 ? CARD.h : 0);
@@ -2599,27 +2665,9 @@ async function cardsPdf(groups, label, file, single){
           }
         }
         pdf.addImage(base, 'JPEG', x, y, CARD.w, CARD.h, 'back' + gi);      // same alias = stored once
-        // name: written by the browser (correct Arabic letters), then placed as a small picture
-        const f = fitName(c.name), N = CARD.name, lh = f.mm * 1.22;
-        g.font = `900 ${f.mm * PX}px Tajawal, sans-serif`;
-        const w = Math.min(N.w, Math.max(...f.lines.map(l => g.measureText(l).width)) / PX + 2), h = lh * f.lines.length;
-        cv.width = Math.ceil(w * PX); cv.height = Math.ceil(h * PX);
-        g.fillStyle = '#fffdf7'; g.fillRect(0, 0, cv.width, cv.height);
-        g.font = `900 ${f.mm * PX}px Tajawal, sans-serif`; g.fillStyle = '#0b4a35'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = /[\u0600-\u06FF]/.test(c.name) ? 'rtl' : 'ltr';
-        f.lines.forEach((l, j) => g.fillText(l, cv.width / 2, (j + .54) * lh * PX, N.w * PX));
-        pdf.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', x + N.x + (N.w - w) / 2, y + N.y + (N.h - h) / 2, w, h, 'n' + done);
-        // code: one real shape, so it prints sharp at any size without seams between the squares
-        const q = qrGrid(c.id), n = q.getModuleCount(), u = CARD.qr.w / n;
-        pdf.setFillColor(0);
-        for (let r = 0; r < n; r++) for (let k = 0; k < n; k++){
-          if (!q.isDark(r, k)) continue;
-          let e = k; while (e + 1 < n && q.isDark(r, e + 1)) e++;
-          pdf.rect(x + CARD.qr.x + k * u, y + CARD.qr.y + r * u, (e - k + 1) * u, u + .04, null); k = e;
+        putStudent(pdf, CARD, c, x, y, 'n' + done);
         }
-        pdf.fill();
-        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(18.5); pdf.setTextColor(255);
-        pdf.text(String(c.no), x + CARD.no.x, y + CARD.no.y, { align:'center', baseline:'middle' });
-        if (++done % 25 === 0){ if (total > 60) toast(`جارٍ تجهيز البطاقات… ${done} من ${total}`); await new Promise(r => setTimeout(r)); }
+        if (++done % 25 === 0){ if (total > 60) toast(`جارٍ تجهيز ${many}… ${done} من ${total}`); await new Promise(r => setTimeout(r)); }
       }
     }
     pdfReady(new File([pdf.output('blob')], `${file || label}.pdf`.replace(/[\\/:*?"<>|]+/g, ' '), { type:'application/pdf' }), label);
@@ -2636,23 +2684,33 @@ async function cardDialog(id, fresh){
     <h3>${fresh ? '✓ تمت الإضافة — بطاقة الطالب' : 'بطاقة الطالب'}</h3>
     <div class="card-prev">${cardHtml(ACT_NAME, cardOf(c))}</div>
     <p class="msub" data-wait="${id}" style="margin:12px 0 0" ${numOf(c) ? 'hidden' : ''}>يصدر الرقم التسلسلي خلال لحظات، ويحتاج إلى اتصال بالإنترنت…</p>
-    <div class="actions"><button class="btn btn-gold btn-xl" data-a="print" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🖨️ بطاقة للمطبعة (PDF)</button></div>
+    <div class="actions"><button class="btn btn-gold btn-xl" data-a="print" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>🖨️ بطاقة للمطبعة (PDF)</button>
+      <button class="btn btn-ghost" data-a="sheet" data-wait="${id}" ${numOf(c) ? '' : 'disabled'}>📄 ورقة الحضور A4 (PDF)</button></div>
     <div class="actions ${fresh ? 'two' : ''}" style="margin-top:10px">${fresh ? '<button class="btn btn-primary" data-a="more">＋ متسابق آخر</button>' : ''}<button class="btn btn-ghost" data-a="close">إغلاق</button></div>`, { wide:true });
   m.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'print'){
       const x = byId(id); if (!x) return closeModal();
-      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `بطاقة ${x.name}`, `بطاقة ${x.name} - ${numOf(x)}`, true);
+      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `بطاقة ${x.name}`, `بطاقة ${x.name} - ${numOf(x)}`, 'one');
+    }
+    else if (b.dataset.a === 'sheet'){
+      const x = byId(id); if (!x) return closeModal();
+      cardsPdf([{ school:ACT_NAME, list:[cardOf(x)] }], `ورقة ${x.name}`, `ورقة حضور ${x.name} - ${numOf(x)}`, 'sheet');
     }
     else if (b.dataset.a === 'more') contestantForm();
     else closeModal();
   });
 }
-function cardsForm(){
+// what the two forms (school, owner) say about the cards and about the A4 sheets
+const PRINTS = sheet => sheet
+  ? { title:'أوراق الحضور للطلاب', sub:'ملف PDF واحد فيه ورقة A4 لكل طالب، عليها اسمه ورقمه ورمز QR الخاص به', unit:'ورقة', file:'أوراق حضور', kind:'sheet' }
+  : { title:'بطاقات الطلاب للمطبعة', sub:'ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4', unit:'بطاقة', file:'بطاقات', kind:'cards' };
+function cardsForm(sheet = false){
+  const T = PRINTS(sheet);
   const all = S.contestants.filter(numOf).sort((a, b) => numOf(a) - numOf(b));
   if (!all.length) return toast(S.contestants.length ? 'الأرقام التسلسلية قيد الإصدار — حاول بعد لحظات' : 'لا يوجد متسابقون بعد','bad');
-  const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
-    <p class="msub">ملف PDF واحد فيه بطاقات جميع الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4</p>
+  const m = openModal(`<h3>${T.title}</h3>
+    <p class="msub">${T.sub}</p>
     <form id="kForm" novalidate>
       <div class="rp-range"><div><small>من رقم</small><input class="input" id="kA" type="number" inputmode="numeric" min="1" value="${numOf(all[0])}"></div>
         <div><small>إلى رقم</small><input class="input" id="kB" type="number" inputmode="numeric" min="1" value="${numOf(all[all.length - 1])}"></div></div>
@@ -2664,12 +2722,12 @@ function cardsForm(){
   const wait = S.contestants.length - all.length;
   const pick = () => all.filter(c => numOf(c) >= +a.value && numOf(c) <= +b.value);
   const upd = () => { const n = pick().length; go.disabled = !n;
-    info.textContent = n ? `${n} بطاقة في ${Math.ceil(n / 4)} ورقة A4` : 'لا توجد بطاقات في هذا المجال';
+    info.textContent = !n ? 'لا يوجد طلاب في هذا المجال' : sheet ? `${n} ورقة A4، ورقة لكل طالب` : `${n} بطاقة في ${Math.ceil(n / 4)} ورقة A4`;
     if (wait) info.textContent += ` · ${wait} لم يصدر رقمهم بعد`; };
   a.oninput = b.oninput = upd; upd();
   m.querySelector('[data-x]').onclick = closeModal;
   m.querySelector('#kForm').onsubmit = e => { e.preventDefault(); if (!go.disabled){ const list = pick(); closeModal();
-    cardsPdf([{ school:ACT_NAME, list:list.map(cardOf) }], `بطاقات ${ACT_NAME} (${list.length})`); } };
+    cardsPdf([{ school:ACT_NAME, list:list.map(cardOf) }], `${T.file} ${ACT_NAME} (${list.length})`, '', T.kind); } };
 }
 
 /* ================= Excel results (.xlsx) =================
@@ -2887,15 +2945,16 @@ async function allSchoolsExcel(){
     toast(navigator.onLine ? 'تعذّر إنشاء الملف — حاول مرة أخرى' : 'يحتاج إنشاء الملف إلى اتصال بالإنترنت','bad');
   }finally{ xlBusy = false; }
 }
-// cards for the print shop: one school, or all the schools with QR in one file
-function ownerCardsForm(){
+// cards or A4 sheets: one school, or all the schools with QR in one file
+function ownerCardsForm(sheet){
+  const T = PRINTS(sheet);
   const list = AD.countries.flatMap(c => c.schools.filter(s => s.askQr && s.contestants).map(s => ({ c, s })));
   if (!list.length) return toast(allSchools().some(s => s.askQr) ? 'لا يوجد متسابقون بعد في مدارس QR' : 'فعّل أولاً «الحضور ببطاقات QR» من «تعديل» المدرسة','bad');
   const num = x => x.toLocaleString('ar'), sum = list.reduce((a, x) => a + x.s.contestants, 0);
-  const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
-    <p class="msub">ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4</p>
+  const m = openModal(`<h3>${T.title}</h3>
+    <p class="msub">${T.sub}</p>
     <form id="oForm"><div class="field"><label>المدرسة</label><select class="input" id="oS">
-      ${list.length > 1 ? `<option value="">كل المدارس (${num(sum)} بطاقة)</option>` : ''}
+      ${list.length > 1 ? `<option value="">كل المدارس (${num(sum)} ${T.unit})</option>` : ''}
       ${list.map(({ c, s }) => `<option value="${s.id}">${esc(s.name)} — ${esc(c.name)} (${num(s.contestants)})</option>`).join('')}</select>
       <small class="hint">تظهر هنا المدارس المفعّل فيها الحضور ببطاقات QR</small></div>
       <div class="actions two"><button class="btn btn-gold btn-xl" type="submit">إنشاء PDF</button><button class="btn btn-ghost btn-xl" type="button" data-x>إلغاء</button></div></form>`);
@@ -2908,7 +2967,7 @@ function ownerCardsForm(){
       const groups = pick.map((s, i) => ({ school:s.name, list:data[i].contestants.filter(c => data[i].nums[c.id]).map(c => ({ id:c.id, name:c.name, no:data[i].nums[c.id] })).sort((a, b) => a.no - b.no) }));
       const n = groups.reduce((a, g) => a + g.list.length, 0);
       if (!n) return toast('لا يوجد متسابقون بعد','bad');
-      await cardsPdf(groups, `بطاقات ${pick.length === 1 ? pick[0].name : 'كل المدارس'} (${n})`);
+      await cardsPdf(groups, `${T.file} ${pick.length === 1 ? pick[0].name : 'كل المدارس'} (${n})`, '', T.kind);
     }catch(err){ console.error(err); toast('تعذّر تحميل بيانات المدارس — تحقق من الاتصال','bad'); }
   };
 }
@@ -3008,14 +3067,15 @@ function renderAdmin(){
   AD.open = null;
   let html = `<div class="ad-tools"><h2 class="ad-h">البلدان <span class="n">${AD.countries.length}</span><span class="n">${allSchools().length} مدرسة</span></h2>
       <button class="btn btn-gold" id="adNew">＋ إضافة بلد</button></div>`;
-  if (AD.loaded && allSchools().length) html += `<div class="ad-two ad-files"><button class="btn btn-ghost" id="adXl">📊 Excel كل المدارس</button><button class="btn btn-ghost" id="adCards">🪪 بطاقات للمطبعة</button></div>`;
+  if (AD.loaded && allSchools().length) html += `<div class="ad-two ad-files"><button class="btn btn-ghost" id="adXl">📊 Excel كل المدارس</button><button class="btn btn-ghost" id="adCards">🪪 بطاقات للمطبعة</button>
+    <button class="btn btn-ghost ad-wide" id="adSheets">🕌 أوراق الحضور A4 لكل الطلاب</button></div>`;
   if (!AD.loaded && !AD.err) html += `<div class="empty"><div class="big">⏳</div><b>جارٍ التحميل…</b></div>`;
   else if (AD.err && !AD.loaded) html += `<div class="empty"><div class="big">⚠️</div><b>تعذّر التحميل</b>${AD.err.code === 'db_not_configured' ? 'قاعدة البيانات غير مربوطة' : 'تحقق من الاتصال'}<br><button class="btn btn-ghost" id="adRetry" style="margin-top:10px">إعادة المحاولة</button></div>`;
   else if (!AD.countries.length) html += `<div class="empty"><div class="big">🌍</div><b>لا توجد بلدان بعد</b>اضغط «إضافة بلد» وحدّد مدارسه وبيانات دخولها</div>`;
   else html += (AD.countries.length > 6 ? adSearch('adQ', AD.q, 'ابحث عن بلد أو مدرسة...') : '') + `<div class="ad-list" id="adList"></div>`;
   $('#adView').innerHTML = html;
   $('#adNew').onclick = () => countryForm();
-  if ($('#adXl')){ $('#adXl').onclick = allSchoolsExcel; $('#adCards').onclick = ownerCardsForm; }
+  if ($('#adXl')){ $('#adXl').onclick = allSchoolsExcel; $('#adCards').onclick = () => ownerCardsForm(false); $('#adSheets').onclick = () => ownerCardsForm(true); }
   const rt = $('#adRetry'); if (rt) rt.onclick = () => { AD.err = null; renderAdmin(); loadSchools(); };
   bindAdSearch('adQ', v => { AD.q = v; drawCountries(); });
   drawCountries();
@@ -3759,6 +3819,44 @@ async function logout(){
   lsSet(TOKEN_KEY, null); lsSet(PROFILE_KEY, null);
   try{ await fetch('/api/session', { method:'DELETE' }); }catch(e){}
   $('#lgCode').value = ''; $('#lgErr').textContent = ''; showLogin();
+}
+
+/* ================= Install as an app =================
+   Android / Chrome / Edge: the browser's own install window, in one press. iPhone has no such window for any site,
+   so the steps are shown. Pages opened inside another app (Facebook, Instagram…) cannot install: open the browser first. */
+const UA = navigator.userAgent;
+const IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Snapchat|TikTok|musical_ly|Line\/|; wv\)/i.test(UA) || (IOS && !/Safari\//.test(UA));
+let installEvt = null;
+function isInstalled(){ return document.documentElement.classList.contains('installed'); }
+document.documentElement.classList.toggle('installed', matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+window.addEventListener('appinstalled', () => { installEvt = null; document.documentElement.classList.add('installed'); closeModal(); toast('✓ تم تحميل التطبيق — تجده على الشاشة الرئيسية','ok'); });
+document.addEventListener('click', e => { if (e.target.closest('[data-install]')) installApp(); });
+async function installApp(){
+  if (installEvt){
+    const ev = installEvt; installEvt = null; closeModal();
+    try{ await ev.prompt(); return; }catch(e){ console.error(e); }
+  }
+  const share = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.5L12 2.8l4 3.7M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H17"/></svg>';
+  const add = '«إضافة إلى الشاشة الرئيسية» <small dir="ltr">(Add to Home Screen)</small>';
+  const steps = IN_APP ? ['انسخ رابط الموقع من الزر في الأسفل', `افتح ${IOS ? 'Safari' : 'Chrome'} والصق الرابط فيه`, 'اضغط هناك زر «تحميل التطبيق على الهاتف»']
+    : IOS ? [`اضغط زر المشاركة ${share} في المتصفح، وإن لم تجده فهو داخل زر&nbsp;<b>•••</b>`, `انزل في القائمة واختر ${add}`, 'اضغط «إضافة» في أعلى الشاشة']
+    : /Android/.test(UA) ? ['افتح قائمة المتصفح <b>⋮</b> أو <b>≡</b>', `اختر «تثبيت التطبيق» أو ${add}`, 'اضغط «تثبيت» أو «إضافة»']
+    : ['افتح الموقع من متصفح الهاتف', 'اضغط زر «تحميل التطبيق على الهاتف»', 'وعلى الحاسوب: من قائمة Chrome أو Edge اختر «تثبيت التطبيق»'];
+  const note = IN_APP ? 'هذه الصفحة مفتوحة داخل تطبيق آخر، والتحميل يعمل من المتصفح فقط'
+    : IOS ? 'قد يطلب التطبيق تسجيل الدخول مرة واحدة عند فتحه أول مرة' : 'إن كان التطبيق محمّلاً من قبل فستجده بين تطبيقات الهاتف';
+  const m = openModal(`<img class="inst-logo" src="/icons/icon-192.png?v=3" alt=""><h3>تحميل التطبيق على الهاتف</h3>
+    <p class="msub">${IN_APP ? note : 'ثلاث خطوات ويصبح الموقع تطبيقاً على شاشة هاتفك'}</p>
+    <ol class="inst-steps">${steps.map((t, i) => `<li><i>${i + 1}</i><span>${t}</span></li>`).join('')}</ol>
+    ${IN_APP ? '' : `<p class="msub" style="margin:12px 0 0;font-size:13.5px">${note}</p>`}
+    <div class="actions">${IN_APP ? '<button class="btn btn-gold btn-xl" data-a="copy">📋 نسخ رابط الموقع</button>' : ''}<button class="btn btn-ghost btn-xl" data-a="close">إغلاق</button></div>`);
+  m.addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'close') return closeModal();
+    try{ await navigator.clipboard.writeText(location.origin); toast('✓ تم نسخ الرابط','ok'); }
+    catch(er){ toast(location.host); }
+  });
 }
 
 /* ================= Live sync ================= */

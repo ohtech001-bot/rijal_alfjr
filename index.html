@@ -2567,8 +2567,8 @@ const cardHtml = (school, c) => {
 };
 const cardOf = c => ({ id:c.id, name:c.name, no:numOf(c) });
 // groups = [{ school, list:[{ id, name, no }] }]
-// single = one card alone, the page is the card itself. Otherwise A4 upright with two cards side by side
-// (the first one on the right), sharing the cutting line between them; each school starts on a new sheet
+// single = one card alone, the page is the card itself. Otherwise A4 upright with four cards, two by two
+// (the first one at the top right), sharing the cutting lines between them; each school starts on a new sheet
 async function cardsPdf(groups, label, file, single){
   if (pdfBusy) return;
   const total = groups.reduce((a, g) => a + g.list.length, 0); if (!total) return;
@@ -2587,9 +2587,17 @@ async function cardsPdf(groups, label, file, single){
       const back = await html2canvas(box.firstElementChild, { scale:3.2, backgroundColor:'#fff', logging:false });
       const base = new Uint8Array(await (await new Promise(ok => back.toBlob(ok, 'image/jpeg', .93))).arrayBuffer());
       for (const [i, c] of grp.list.entries()){
-        const right = i % 2 === 0;
-        if (done && (single || right)) pdf.addPage();
-        const x = single ? 0 : right ? 105 : 5, y = single ? 0 : (297 - CARD.h) / 2;
+        const k4 = i % 4, X = 5, Y = 28.5;                      // X, Y = the margins around the four cards
+        if (done && (single || !k4)) pdf.addPage();
+        const x = single ? 0 : X + (k4 % 2 ? 0 : CARD.w), y = single ? 0 : Y + (k4 > 1 ? CARD.h : 0);
+        if (!single && !k4){   // cutting marks on the edges of the sheet: each one is a cut across the whole sheet
+          pdf.setDrawColor(90); pdf.setLineWidth(.2);
+          for (const n of [0, 1, 2]){
+            const cx = X + n * CARD.w, cy = Y + n * CARD.h;
+            pdf.line(cx, Y - 9, cx, Y - 2); pdf.line(cx, 297 - Y + 2, cx, 297 - Y + 9);
+            pdf.line(1, cy, X - 1, cy); pdf.line(210 - X + 1, cy, 209, cy);
+          }
+        }
         pdf.addImage(base, 'JPEG', x, y, CARD.w, CARD.h, 'back' + gi);      // same alias = stored once
         // name: written by the browser (correct Arabic letters), then placed as a small picture
         const f = fitName(c.name), N = CARD.name, lh = f.mm * 1.22;
@@ -2611,14 +2619,6 @@ async function cardsPdf(groups, label, file, single){
         pdf.fill();
         pdf.setFont('helvetica', 'bold'); pdf.setFontSize(18.5); pdf.setTextColor(255);
         pdf.text(String(c.no), x + CARD.no.x, y + CARD.no.y, { align:'center', baseline:'middle' });
-        if (!single){   // cutting marks around the card
-          pdf.setDrawColor(90); pdf.setLineWidth(.2);
-          for (const cy of [y, y + CARD.h]){
-            const out = cy === y ? -1 : 1, side = right ? x + CARD.w : x, away = right ? 1 : -1;
-            for (const cx of [x, x + CARD.w]) pdf.line(cx, cy + out * 2, cx, cy + out * 9);
-            pdf.line(side + away, cy, side + away * 4, cy);
-          }
-        }
         if (++done % 25 === 0){ if (total > 60) toast(`جارٍ تجهيز البطاقات… ${done} من ${total}`); await new Promise(r => setTimeout(r)); }
       }
     }
@@ -2652,7 +2652,7 @@ function cardsForm(){
   const all = S.contestants.filter(numOf).sort((a, b) => numOf(a) - numOf(b));
   if (!all.length) return toast(S.contestants.length ? 'الأرقام التسلسلية قيد الإصدار — حاول بعد لحظات' : 'لا يوجد متسابقون بعد','bad');
   const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
-    <p class="msub">ملف PDF واحد فيه بطاقات جميع الطلاب (10 × 12 سم)، بطاقتان جنباً إلى جنب في كل ورقة A4</p>
+    <p class="msub">ملف PDF واحد فيه بطاقات جميع الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4</p>
     <form id="kForm" novalidate>
       <div class="rp-range"><div><small>من رقم</small><input class="input" id="kA" type="number" inputmode="numeric" min="1" value="${numOf(all[0])}"></div>
         <div><small>إلى رقم</small><input class="input" id="kB" type="number" inputmode="numeric" min="1" value="${numOf(all[all.length - 1])}"></div></div>
@@ -2664,7 +2664,7 @@ function cardsForm(){
   const wait = S.contestants.length - all.length;
   const pick = () => all.filter(c => numOf(c) >= +a.value && numOf(c) <= +b.value);
   const upd = () => { const n = pick().length; go.disabled = !n;
-    info.textContent = n ? `${n} بطاقة في ${Math.ceil(n / 2)} ورقة A4` : 'لا توجد بطاقات في هذا المجال';
+    info.textContent = n ? `${n} بطاقة في ${Math.ceil(n / 4)} ورقة A4` : 'لا توجد بطاقات في هذا المجال';
     if (wait) info.textContent += ` · ${wait} لم يصدر رقمهم بعد`; };
   a.oninput = b.oninput = upd; upd();
   m.querySelector('[data-x]').onclick = closeModal;
@@ -2893,7 +2893,7 @@ function ownerCardsForm(){
   if (!list.length) return toast(allSchools().some(s => s.askQr) ? 'لا يوجد متسابقون بعد في مدارس QR' : 'فعّل أولاً «الحضور ببطاقات QR» من «تعديل» المدرسة','bad');
   const num = x => x.toLocaleString('ar'), sum = list.reduce((a, x) => a + x.s.contestants, 0);
   const m = openModal(`<h3>بطاقات الطلاب للمطبعة</h3>
-    <p class="msub">ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، بطاقتان جنباً إلى جنب في كل ورقة A4</p>
+    <p class="msub">ملف PDF واحد فيه بطاقات الطلاب (10 × 12 سم)، 4 بطاقات في كل ورقة A4</p>
     <form id="oForm"><div class="field"><label>المدرسة</label><select class="input" id="oS">
       ${list.length > 1 ? `<option value="">كل المدارس (${num(sum)} بطاقة)</option>` : ''}
       ${list.map(({ c, s }) => `<option value="${s.id}">${esc(s.name)} — ${esc(c.name)} (${num(s.contestants)})</option>`).join('')}</select>

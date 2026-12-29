@@ -543,16 +543,16 @@ tr.mine td{background:var(--gold-bg,#fff7e3)}
 .scard .no{position:absolute;top:calc(103.2*var(--u));left:calc(23*var(--u));width:calc(54*var(--u));height:calc(9*var(--u));background:#0b4a35;border-radius:calc(3*var(--u))}
 .scard .no small{position:absolute;top:calc(2.2*var(--u));right:calc(3.4*var(--u));font-size:calc(3.8*var(--u));font-weight:700;color:#ffdf94;white-space:nowrap}
 .scard .no b{position:absolute;top:calc(.8*var(--u));left:0;width:calc(27*var(--u));font-size:calc(6.2*var(--u));font-weight:900;color:#fff}
-/* the small card (60 × 50 mm, wide): the name, the code and the number only. Same places as CARDS.small in the script */
-.scard.mini{width:calc(60*var(--u));height:calc(50*var(--u))}
-.scard.mini .in{top:calc(1.6*var(--u));bottom:calc(1.6*var(--u));left:calc(1.6*var(--u));right:calc(1.6*var(--u));border-width:calc(.6*var(--u));border-radius:calc(3.4*var(--u))}
-.scard.mini .nm{top:calc(3.6*var(--u));left:calc(4.4*var(--u));width:calc(51.2*var(--u));height:calc(12.4*var(--u))}
-.scard.mini .ln{position:absolute;top:calc(16.6*var(--u));left:calc(5*var(--u));right:calc(5*var(--u));height:calc(.4*var(--u));background:#e6cf9a}
-.scard.mini .qb{top:calc(18.2*var(--u));left:calc(4.6*var(--u));width:calc(28*var(--u));height:calc(28*var(--u));padding:calc(.4*var(--u));background:none;border:0;border-radius:0}
-.scard.mini .lg{position:absolute;top:calc(18.6*var(--u));left:calc(39*var(--u));width:calc(12.4*var(--u));height:calc(12.4*var(--u))}
-.scard.mini .no{top:calc(32.4*var(--u));left:calc(35*var(--u));width:calc(20.4*var(--u));height:calc(13.4*var(--u));border-radius:calc(2.4*var(--u))}
-.scard.mini .no small{top:calc(1.5*var(--u));left:0;right:0;font-size:calc(3.1*var(--u))}
-.scard.mini .no b{top:calc(5*var(--u));width:100%;font-size:calc(6.6*var(--u))}
+/* the small card (60 × 40 mm, wide): the name, the code and the number only. Same places as CARDS.small in the script */
+.scard.mini{width:calc(60*var(--u));height:calc(40*var(--u))}
+.scard.mini .in{top:calc(1.3*var(--u));bottom:calc(1.3*var(--u));left:calc(1.3*var(--u));right:calc(1.3*var(--u));border-width:calc(0.5*var(--u));border-radius:calc(2.8*var(--u))}
+.scard.mini .nm{top:calc(2.9*var(--u));left:calc(3.8*var(--u));width:calc(52.4*var(--u));height:calc(9.4*var(--u))}
+.scard.mini .ln{position:absolute;top:calc(12.7*var(--u));left:calc(4*var(--u));right:calc(4*var(--u));height:calc(0.35*var(--u));background:#e6cf9a}
+.scard.mini .qb{top:calc(13.9*var(--u));left:calc(4.3*var(--u));width:calc(22.6*var(--u));height:calc(22.6*var(--u));padding:calc(0.3*var(--u));background:none;border:0;border-radius:0}
+.scard.mini .lg{position:absolute;top:calc(14.2*var(--u));left:calc(37.3*var(--u));width:calc(10.2*var(--u));height:calc(10.2*var(--u))}
+.scard.mini .no{top:calc(25.4*var(--u));left:calc(29.8*var(--u));width:calc(25.2*var(--u));height:calc(10.8*var(--u));border-radius:calc(2*var(--u))}
+.scard.mini .no small{top:calc(1.1*var(--u));left:0;right:0;font-size:calc(2.6*var(--u))}
+.scard.mini .no b{top:calc(3.8*var(--u));width:100%;font-size:calc(5.8*var(--u))}
 .card-out{position:fixed;left:-20000px;top:0}
 .sheet-prev{display:grid;gap:12px}
 .sheet-prev canvas{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 10px 28px rgba(8,57,42,.2),0 0 0 1px var(--line)}
@@ -2565,17 +2565,17 @@ function openScanner(){
   boot(); awake(); loop();
 }
 
-/* ---- Student card in two sizes (100 × 120 mm, or 60 × 50 mm wide), A4 attendance sheet, and their PDFs ----
+/* ---- Student card in two sizes (100 × 120 mm, or 60 × 40 mm wide), A4 attendance sheet, and their PDFs ----
    The background (logo, frame, school) is stored once in the file; each card adds only the student's name, code
    and number. So the cards of a whole school fit in one light file, made in seconds. */
 const byLen = (s, steps, last) => { const f = steps.find(([n]) => s.length <= n); return f ? f[1] : last; };
 // mm. name.one / name.two = the smallest and biggest letters allowed on one line and on two lines
 const CARD = { w:100, h:120, bg:'#fffdf7', ink:'#0b4a35', name:{ x:8, y:39.4, w:84, h:15, one:[6.4, 9.6], two:[4.2, 6.1] }, qr:{ x:30.6, y:59.1, w:38.8 }, no:{ x:36.5, y:107.7, pt:18.5 } };
-// the sizes of the card. cols × rows = how many fit on an A4 sheet: upright, or lying down (wide) for the small ones
+// the sizes of the card. cols × rows = the most that fit on an upright A4 sheet
 const CARDS = {
   big:   { ...CARD, label:'10 × 12 سم', cols:2, rows:2 },
-  small: { w:60, h:50, bg:CARD.bg, ink:CARD.ink, name:{ x:4.4, y:3.6, w:51.2, h:12.4, one:[4.6, 7.4], two:[3.5, 5] }, qr:{ x:5, y:18.6, w:27.2 }, no:{ x:45.2, y:40.9, pt:19 },
-    label:'6 × 5 سم', cols:4, rows:4, wide:true } };
+  small: { w:60, h:40, bg:CARD.bg, ink:CARD.ink, name:{ x:3.8, y:2.9, w:52.4, h:9.4, one:[4.2, 7], two:[2.9, 3.8] }, qr:{ x:4.6, y:14.2, w:22 }, no:{ x:42.4, y:32.3, pt:16.5 },
+    label:'6 × 4 سم', cols:3, rows:7 } };
 // the size chosen last on this device
 const cardSize = () => CARDS[lsGet('rf2_card')] ? lsGet('rf2_card') : 'big';
 const sizeSeg = () => `<div class="seg" data-sizes style="margin:12px 0">${Object.entries(CARDS).map(([k, L]) => `<button type="button" data-size="${k}" class="${k === cardSize() ? 'on' : ''}">${L.label}</button>`).join('')}</div>`;
@@ -2795,7 +2795,7 @@ async function putSheet(pdf, store, grp, gi, c, alias){
 // groups = [{ school, days, over, list:[{ id, name, no, att }] }]   (days, over and att are used by the sheets only)
 // the cards come out in the size chosen in the form (cardSize)
 // kind 'one'   = one card alone, the page is the card itself
-//      'cards' = A4 full of cards (4 big ones, or 16 small ones), the first one at the top right, sharing the cutting
+//      'cards' = A4 full of cards (4 big ones, or 21 small ones), the first one at the top right, sharing the cutting
 //                lines between them; each school starts on a new sheet
 //      'sheet' = the A4 attendance sheet: one page for each student, or more when the days are many
 async function cardsPdf(groups, label, file, kind = 'cards'){
@@ -2807,7 +2807,7 @@ async function cardsPdf(groups, label, file, kind = 'cards'){
   try{
     await Promise.all([pdfLibs(), loadScript(QRGEN_LIB), document.fonts.load('900 40px Tajawal', 'اسم')]);
     document.body.appendChild(box);
-    const pdf = new window.jspdf.jsPDF({ unit:'mm', format: single ? [L.w, L.h] : 'a4', orientation: !sheet && L.wide ? 'landscape' : 'portrait', compress:true });
+    const pdf = new window.jspdf.jsPDF({ unit:'mm', format: single ? [L.w, L.h] : 'a4', orientation: single && L.w > L.h ? 'landscape' : 'portrait', compress:true });
     const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), X = (W - L.cols * L.w) / 2, Y = (H - L.rows * L.h) / 2;   // X, Y = the margins around the cards
     const store = {}; let done = 0, base;
     if (sheet) await sheetReady();
